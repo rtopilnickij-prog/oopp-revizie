@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OOPP – Revízie</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{font-family:Arial,system-ui,sans-serif;color:#1c2935;background:#f3f6f8}*{box-sizing:border-box}
+body{margin:0}header{background:#17334d;color:#fff;padding:16px max(16px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;margin:0}main{max-width:1120px;margin:20px auto;padding:0 14px}.card{background:white;border:1px solid #dce4ea;border-radius:12px;padding:17px;margin:14px 0}
+h2{font-size:19px;margin:0 0 14px}label{display:block;font-size:13px;color:#526170;margin:7px 0}
+input,select,textarea,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #cbd5df;max-width:100%}
+input,select,textarea{width:100%;background:#fff;color:#172532}button{background:#176b78;color:white;border:0;cursor:pointer;font-weight:600}button.secondary{background:#e8eef3;color:#17334d}button.red{background:#a43b3b}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:145px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tabs button{background:#e4ebf0;color:#17334d}.tabs button.active{background:#176b78;color:white}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e6ebef;vertical-align:middle}th{background:#f4f7f9}
+.tablewrap{overflow-x:auto}.muted{color:#657482;font-size:13px}.hidden{display:none!important}.msg{padding:10px;border-radius:8px;margin:10px 0}.err{background:#fdeaea;color:#922}.ok{background:#e8f6ec;color:#17632d}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:7px 9px;font-size:13px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:650px){header{padding:14px}main{margin:10px auto}.card{padding:13px}.two{grid-template-columns:1fr}}
+@media print{header,.tabs,.no-print,#login,#msg{display:none!important}body{background:white}.card{border:0;box-shadow:none}main{max-width:none;margin:0;padding:0}.tablewrap{overflow:visible}table{min-width:0;font-size:10px}th,td{padding:5px}}
+</style></head>
+<body>
+<header><h1>OOPP – Revízie</h1><button id="logout" class="secondary hidden">Odhlásit se</button></header>
+<main>
+<div id="msg" class="msg hidden"></div>
+<section id="login" class="card" style="max-width:430px;margin:40px auto">
+<h2>Prihlásenie revízora</h2><p class="muted">Súkromný prístup. Účet vytvor v Supabase Authentication → Users.</p>
+<label>E-mail<input id="email" type="email" autocomplete="username"></label>
+<label>Heslo<input id="password" type="password" autocomplete="current-password"></label>
+<button id="signin">Prihlásiť sa</button>
+</section>
+<section id="app" class="hidden">
+<div class="tabs no-print">
+<button class="active" data-tab="employees">Pracovníci</button><button data-tab="equipment">Výstroj</button><button data-tab="inspections">Revízie</button><button data-tab="settings">Nastavenia</button>
+</div>
+<section id="employees" class="card">
+<h2>Pracovníci</h2>
+<div class="row"><div><label>Meno a priezvisko</label><input id="empName" placeholder="Meno pracovníka"></div><div><label>Firma / poznámka</label><input id="empCompany" placeholder="Firma alebo osobné číslo"></div><button id="addEmp">Uložiť pracovníka</button></div>
+<div class="tablewrap" id="employeesList"></div>
+</section>
+<section id="equipment" class="card hidden">
+<h2>Výstroj</h2>
+<div class="row"><div><label>Pracovník</label><select id="gearEmployee"></select></div><div><label>Výrobca</label><input id="maker" placeholder="Petzl"></div><div><label>Typ / model</label><input id="model" placeholder="VERTEX"></div></div>
+<div class="row"><div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div><div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div><div><label>Rok výroby</label><input id="year" type="number" placeholder="2025"></div><div><label>Rok prvého použitia</label><input id="firstYear" type="number" placeholder="2025"></div><button id="addGear">Pridať výrobok</button></div>
+<p class="muted">Rok prvého použitia potvrď podľa skutočnosti. Rok výroby nie je automaticky dôkazom prvého použitia.</p>
+<div class="tablewrap" id="gearList"></div>
+</section>
+<section id="inspections" class="card hidden">
+<h2>Revízie a archív</h2>
+<div class="row"><div><label>Pracovník</label><select id="inspEmployee"></select></div><div><label>Dátum revízie</label><input id="inspDate" type="date"></div><button id="createInspection">Vytvoriť revíziu</button></div>
+<div class="tablewrap" id="inspectionList"></div>
+</section>
+<section id="detail" class="card hidden">
+<div class="row"><div><h2 id="detailTitle">Protokol</h2><div class="muted" id="detailMeta"></div></div><div class="actions no-print"><button id="saveResults">Uložiť výsledky</button><button id="printPdf" class="secondary">Tlačiť / PDF</button></div></div>
+<div class="tablewrap" id="detailRows"></div>
+</section>
+<section id="settings" class="card hidden">
+<h2>Údaje revízora</h2>
+<div class="two">
+<div><label>Meno revízora</label><input id="sName"></div><div><label>Adresa prevádzky</label><input id="sAddress"></div>
+<div><label>IČO</label><input id="sIco"></div><div><label>Osvedčenie</label><input id="sCert"></div>
+<div><label>Platnosť osvedčenia do</label><input id="sValid" type="date"></div>
+</div><br><button id="saveSettings">Uložiť údaje</button>
+<p class="muted">Tieto údaje sa ukladajú v súkromnej tabuľke Supabase, prístupnej len tvojmu účtu.</p>
+</section>
+</section></main>
+<script>
+const SUPABASE_URL="https://sdzmwefgfsfactvanlev.supabase.co";
+const SUPABASE_KEY="sb_publishable__41IPnYIlQOFMxGWDcXTVg__thcncZI";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let employees=[],gear=[],inspections=[],active=null,items=[];
+function say(t,bad=false){$("msg").textContent=t;$("msg").className="msg "+(bad?"err":"ok");}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function run(q){let {data,error}=await q;if(error)throw error;return data;}
+async function load(){
+ employees=await run(db.from("employees").select("*").order("name"));
+ gear=await run(db.from("equipment").select("*").order("created_at"));
+ inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
+ drawEmployees();fillEmployees();drawGear();drawInspections();await loadSettings();
+}
+function fillEmployees(){let opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");$("gearEmployee").innerHTML=opts;$("inspEmployee").innerHTML=opts;}
+function drawEmployees(){$("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th></th></tr>"+employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.company)}</td><td><button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
+function drawGear(){ $("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Rok</th><th>Prvé použitie</th><th></th></tr>"+gear.map(g=>`<tr><td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td><td>${esc(g.manufacturer)}</td><td>${esc(g.model)}</td><td>${esc(g.standard)}</td><td>${esc(g.serial_number)}</td><td>${g.manufacture_year||""}</td><td>${g.first_use_year||""}</td><td><button class="red" onclick="removeGear('${g.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
+function drawInspections(){$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+inspections.map(i=>`<tr><td>${esc(i.inspection_date)}</td><td>${esc(i.employees?.name)}</td><td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td></tr>`).join("")+"</table>";}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));$("detail").classList.add("hidden");});
+$("addEmp").onclick=async()=>{try{let name=$("empName").value.trim();if(!name)throw Error("Zadaj meno pracovníka.");await run(db.from("employees").insert({name,company:$("empCompany").value.trim()}));$("empName").value="";$("empCompany").value="";await load();say("Pracovník uložený.")}catch(e){say(e.message,true)}};
+$("addGear").onclick=async()=>{try{if(!employees.length)throw Error("Najprv pridaj pracovníka.");await run(db.from("equipment").insert({employee_id:$("gearEmployee").value,manufacturer:$("maker").value.trim(),model:$("model").value.trim(),standard:$("standard").value.trim(),serial_number:$("serial").value.trim(),manufacture_year:+$("year").value||null,first_use_year:+$("firstYear").value||null}));["maker","model","standard","serial","year","firstYear"].forEach(x=>$(x).value="");await load();say("Výrobok uložený.")}catch(e){say(e.message,true)}};
+window.removeEmployee=async id=>{if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;try{await run(db.from("employees").delete().eq("id",id));await load();say("Pracovník zmazaný.")}catch(e){say(e.message,true)}};
+window.removeGear=async id=>{if(!confirm("Zmazať výrobok?"))return;try{await run(db.from("equipment").delete().eq("id",id));await load();say("Výrobok zmazaný.")}catch(e){say(e.message,true)}};
+$("createInspection").onclick=async()=>{try{if(!employees.length)throw Error("Najprv pridaj pracovníka.");let d=$("inspDate").value;if(!d)throw Error("Vyber dátum revízie.");let emp=$("inspEmployee").value;let i=await run(db.from("inspections").insert({employee_id:emp,inspection_date:d}).select().single());let rows=gear.filter(g=>g.employee_id===emp).map(g=>({inspection_id:i.id,equipment_id:g.id,result:"NEOVERENÉ",note:""}));if(rows.length)await run(db.from("inspection_items").insert(rows));await load();await openInspection(i.id)}catch(e){say(e.message,true)}};
+window.openInspection=async id=>{try{active=inspections.find(i=>i.id===id);items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));$("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");$("detailMeta").textContent="Dátum revízie: "+active.inspection_date;$("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+items.map((it,n)=>`<tr><td>${esc(it.equipment?.standard)}</td><td>${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td><td>${esc(it.equipment?.serial_number)}</td><td><select data-r="${n}"><option ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option><option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option><option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option></select></td><td><input data-n="${n}" value="${esc(it.note)}"></td></tr>`).join("")+"</table>";$("detail").classList.remove("hidden");$("detail").scrollIntoView({behavior:"smooth"});}catch(e){say(e.message,true)}};
+$("saveResults").onclick=async()=>{try{for(let n=0;n<items.length;n++){await run(db.from("inspection_items").update({result:document.querySelector(`[data-r="${n}"]`).value,note:document.querySelector(`[data-n="${n}"]`).value}).eq("id",items[n].id));}say("Výsledky uložené.")}catch(e){say(e.message,true)}};
+$("printPdf").onclick=()=>window.print();
+async function loadSettings(){try{let s=await run(db.from("inspector_settings").select("*").maybeSingle());if(s){$("sName").value=s.name||"";$("sAddress").value=s.address||"";$("sIco").value=s.ico||"";$("sCert").value=s.certificate||"";$("sValid").value=s.valid_until||""}}catch(e){say("Údaje revízora: "+e.message,true)}}
+$("saveSettings").onclick=async()=>{try{let {data:{user}}=await db.auth.getUser();let row={owner_id:user.id,name:$("sName").value.trim(),address:$("sAddress").value.trim(),ico:$("sIco").value.trim(),certificate:$("sCert").value.trim(),valid_until:$("sValid").value||null};await run(db.from("inspector_settings").upsert(row,{onConflict:"owner_id"}));say("Údaje revízora uložené.")}catch(e){say(e.message,true)}};
+$("signin").onclick=async()=>{try{let {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await init()}catch(e){say(e.message,true)}};
+$("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
+async function init(){let {data:{session}}=await db.auth.getSession();if(!session)return;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");try{await load()}catch(e){say("Chyba databázy: "+e.message,true)}}
+db.auth.onAuthStateChange((_e,s)=>{if(!s){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden")}});
+init();
+</script></body></html>
