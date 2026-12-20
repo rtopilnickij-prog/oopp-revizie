@@ -1,27 +1,28 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sk">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OOPP – Revízie</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 <style>
-:root{font-family:Arial,system-ui,sans-serif;color:#1c2935;background:#f3f6f8}
 *{box-sizing:border-box}
-body{margin:0}
-header{background:#17334d;color:#fff;padding:16px max(16px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+body{margin:0;background:#f3f6f8;color:#1c2935;font-family:Arial,sans-serif}
+header{background:#17334d;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center}
 h1{font-size:21px;margin:0}
 main{max-width:1120px;margin:20px auto;padding:0 14px}
 .card{background:white;border:1px solid #dce4ea;border-radius:12px;padding:17px;margin:14px 0}
 h2{font-size:19px;margin:0 0 14px}
 label{display:block;font-size:13px;color:#526170;margin:7px 0}
-input,select,textarea,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #cbd5df;max-width:100%}
-input,select,textarea{width:100%;background:#fff;color:#172532}
+input,select,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #cbd5df;max-width:100%}
+input,select{width:100%;background:white;color:#172532}
 button{background:#176b78;color:white;border:0;cursor:pointer;font-weight:600}
 button.secondary{background:#e8eef3;color:#17334d}
-button.red{background:#a43b3b}
+button.red{background:#a43b3b;color:white}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .row>*{flex:1;min-width:145px}
 .tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
@@ -45,43 +46,49 @@ main{margin:10px auto}
 .card{padding:13px}
 .two{grid-template-columns:1fr}
 }
-@media print{
-header,.tabs,.no-print,#login,#msg{display:none!important}
-body{background:white}
-.card{border:0;box-shadow:none}
-main{max-width:none;margin:0;padding:0}
-.tablewrap{overflow:visible}
-table{min-width:0;font-size:10px}
-th,td{padding:5px}
-}
+.pdf-document{font-family:Arial,sans-serif;color:#172532;background:white;padding:12mm;width:277mm;font-size:10pt;line-height:1.35}
+.pdf-document h1{font-size:17pt;margin:0 0 7mm;color:#17334d}
+.pdf-document .meta{margin:2mm 0}
+.pdf-document .person{font-weight:bold;margin-top:6mm}
+.pdf-document table{width:100%;border-collapse:collapse;min-width:0;margin-top:7mm;font-size:9pt}
+.pdf-document th{background:#17334d!important;color:white!important;text-align:left;padding:3mm;border:1px solid #cbd5df}
+.pdf-document td{padding:2.5mm;border:1px solid #cbd5df;vertical-align:top;overflow-wrap:anywhere}
+.pdf-document .good{background:#d9f2df;color:#14652b;font-weight:bold;padding:1mm 2mm}
+.pdf-document .bad{background:#f8dada;color:#a11d1d;font-weight:bold;padding:1mm 2mm}
+.pdf-document .pending{background:#edf0f2;color:#34495e;font-weight:bold;padding:1mm 2mm}
+.pdf-document .signatures{display:flex;justify-content:space-between;margin-top:18mm}
+.pdf-document .footer{font-size:8pt;color:#657482;margin-top:12mm}
 </style>
 </head>
+
 <body>
 <header>
 <h1>OOPP – Revízie</h1>
-<button id="logout" class="secondary hidden">Odhlásit se</button>
+<button id="logout" class="secondary hidden">Odhlásiť sa</button>
 </header>
+
 <main>
 <div id="msg" class="msg hidden"></div>
 
 <section id="login" class="card" style="max-width:430px;margin:40px auto">
 <h2>Prihlásenie revízora</h2>
-<p class="muted">Súkromný prístup. Účet vytvor v Supabase Authentication → Users.</p>
+<p class="muted">Súkromný prístup.</p>
 <label>E-mail<input id="email" type="email" autocomplete="username"></label>
 <label>Heslo<input id="password" type="password" autocomplete="current-password"></label>
 <button id="signin">Prihlásiť sa</button>
 </section>
 
 <section id="app" class="hidden">
-<div class="tabs no-print">
+
+<div class="tabs">
 <button class="active" data-tab="employees">Pracovníci</button>
 <button data-tab="equipment">Výstroj</button>
 <button data-tab="inspections">Revízie</button>
 <button data-tab="settings">Nastavenia</button>
 </div>
 
-<div class="card no-print">
-<label for="employeeFilter">Zobraziť údaje pracovníka</label>
+<div class="card">
+<label>Filtrovať podľa pracovníka</label>
 <select id="employeeFilter">
 <option value="all">Všetci pracovníci</option>
 </select>
@@ -108,15 +115,20 @@ th,td{padding:5px}
 <section id="equipment" class="card hidden">
 <h2>Výstroj</h2>
 <input id="gearId" type="hidden">
+
 <div class="row">
 <div><label>Pracovník</label><select id="gearEmployee"></select></div>
 <div><label>Výrobca</label><input id="maker" placeholder="Petzl"></div>
-<div><label>Typ / model</label><input id="model" placeholder="VERTEX"></div>
+<div><label>Typ</label><input id="model" placeholder="VERTEX"></div>
 </div>
+
 <div class="row">
 <div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div>
 <div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div>
-<div><label>Dátum výroby</label><input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR"></div>
+<div><label>Dátum výroby</label><input id="year" type="text" inputmode="numeric" maxlength="10" placeholder="DD.MM.RRRR alebo RRRR"></div>
+</div>
+
+<div class="row">
 <button id="addGear">Pridať výrobok</button>
 <button id="cancelGearEdit" class="secondary hidden" type="button">Zrušiť úpravu</button>
 <button id="importGear" class="secondary" type="button">Importovať zoznam Topilnytskyi (33)</button>
@@ -128,24 +140,22 @@ th,td{padding:5px}
 <h2>Revízie a archív</h2>
 <div class="row">
 <div><label>Pracovník</label><select id="inspEmployee"></select></div>
-<div><label>Dátum revízie</label><input id="inspDate" type="date"></div>
-<button id="createInspection">Vytvoriť revíziu</button>
+<div><label>Dátum novej revízie</label><input id="inspDate" type="date" readonly></div>
+<button id="createInspection">Vytvoriť dnešnú revíziu</button>
 </div>
 <div class="tablewrap" id="inspectionList"></div>
 </section>
 
 <section id="detail" class="card hidden">
-<div class="row">
 <div>
 <h2 id="detailTitle">Protokol</h2>
-<div class="muted" id="detailMeta"></div>
+<div id="detailMeta" class="muted"></div>
 </div>
-<div class="actions no-print">
-<button id="saveResults">Uložiť výsledky</button>
+<div class="actions">
+<button id="saveResults">Uložiť zmeny revízie</button>
 <button id="viewPdf" class="secondary">Zobraziť PDF</button>
 <button id="downloadPdf" class="secondary">Stiahnuť PDF</button>
 <button id="sharePdf" class="secondary">Zdieľať PDF</button>
-</div>
 </div>
 <div class="tablewrap" id="detailRows"></div>
 </section>
@@ -161,8 +171,8 @@ th,td{padding:5px}
 </div>
 <br>
 <button id="saveSettings">Uložiť údaje</button>
-<p class="muted">Tieto údaje sa ukladajú v súkromnej tabuľke Supabase, prístupnej len tvojmu účtu.</p>
 </section>
+
 </section>
 </main>
 
@@ -171,23 +181,40 @@ const SUPABASE_URL="https://sdzmwefgfsfactvanlev.supabase.co";
 const SUPABASE_KEY="sb_publishable__41IPnYIlQOFMxGWDcXTVg__thcncZI";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let employees=[],gear=[],inspections=[],active=null,items=[];
 
-function say(t,bad=false){
-$("msg").textContent=t;
+const CERTIFICATE_VALID_UNTIL="2027-06-17";
+
+let employees=[];
+let gear=[];
+let inspections=[];
+let active=null;
+let items=[];
+
+function say(message,bad=false){
+$("msg").textContent=message;
 $("msg").className="msg "+(bad?"err":"ok");
 }
 
-function esc(v){
-return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function todayLocal(){
+const d=new Date();
+return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function displayDate(value){
+if(!value)return "";
+const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m)return `${m[3]}.${m[2]}.${m[1]}`;
+return String(value);
 }
 
 function formatManufactureDate(g){
-const value=g.manufacture_date;
-if(value){
-const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-if(m)return `${m[3]}.${m[2]}.${m[1]}`;
-}
+if(g.manufacture_date)return displayDate(g.manufacture_date);
 return g.manufacture_year?String(g.manufacture_year):"";
 }
 
@@ -204,16 +231,21 @@ const [day,month,year]=value.split(".");
 return `${year}-${month}-${day}`;
 }
 
-async function run(q){
-let {data,error}=await q;
+async function run(query){
+const {data,error}=await query;
 if(error)throw error;
 return data;
+}
+
+function selectedEmployee(){
+return $("employeeFilter").value||"all";
 }
 
 async function load(){
 employees=await run(db.from("employees").select("*").order("name"));
 gear=await run(db.from("equipment").select("*").order("created_at"));
 inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
+
 drawEmployees();
 fillEmployees();
 drawGear();
@@ -221,84 +253,103 @@ drawInspections();
 await loadSettings();
 }
 
-function selectedEmployee(){
-return $("employeeFilter")?.value||"all";
-}
-
 function fillEmployees(){
-const opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");
 const oldGear=$("gearEmployee").value;
 const oldInsp=$("inspEmployee").value;
 const oldFilter=selectedEmployee();
 
-$("gearEmployee").innerHTML=opts;
-$("inspEmployee").innerHTML=opts;
+const options=employees.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
 
-if(employees.some(e=>e.id===oldGear))$("gearEmployee").value=oldGear;
-if(employees.some(e=>e.id===oldInsp))$("inspEmployee").value=oldInsp;
+$("gearEmployee").innerHTML=options;
+$("inspEmployee").innerHTML=options;
 
-$("employeeFilter").innerHTML='<option value="all">Všetci pracovníci</option>'+opts;
+if(employees.some(e=>String(e.id)===String(oldGear)))$("gearEmployee").value=oldGear;
+if(employees.some(e=>String(e.id)===String(oldInsp)))$("inspEmployee").value=oldInsp;
 
-if(oldFilter==="all"||employees.some(e=>e.id===oldFilter)){
+$("employeeFilter").innerHTML='<option value="all">Všetci pracovníci</option>'+options;
+
+if(oldFilter==="all"||employees.some(e=>String(e.id)===String(oldFilter))){
 $("employeeFilter").value=oldFilter;
 }
 }
 
 function drawEmployees(){
-$("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th>Akcie</th></tr>"+
-employees.map(e=>`<tr>
+$("employeesList").innerHTML=
+`<table>
+<tr><th>Pracovník</th><th>Firma / poznámka</th><th>Akcie</th></tr>
+${employees.map(e=>`
+<tr>
 <td>${esc(e.name)}</td>
 <td>${esc(e.company)}</td>
 <td><div class="actions">
 <button class="secondary" onclick="editEmployee('${e.id}')">Upraviť</button>
 <button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button>
 </div></td>
-</tr>`).join("")+"</table>";
+</tr>`).join("")}
+</table>`;
 }
 
 function drawGear(){
-const f=selectedEmployee();
-const list=f==="all"?gear:gear.filter(g=>String(g.employee_id)===String(f));
-$("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th>Akcie</th></tr>"+
-list.map(g=>`<tr>
-<td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td>
+const filter=selectedEmployee();
+const list=filter==="all"?gear:gear.filter(g=>String(g.employee_id)===String(filter));
+
+$("gearList").innerHTML=
+`<table>
+<tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th>Akcie</th></tr>
+${list.map(g=>`
+<tr>
+<td>${esc(employees.find(e=>String(e.id)===String(g.employee_id))?.name)}</td>
 <td>${esc(g.manufacturer)}</td>
 <td>${esc(g.model)}</td>
 <td>${esc(g.standard)}</td>
 <td>${esc(g.serial_number)}</td>
-<td>${formatManufactureDate(g)}</td>
+<td>${esc(formatManufactureDate(g))}</td>
 <td><div class="actions">
 <button class="secondary" onclick="editGear('${g.id}')">Upraviť</button>
 <button class="red" onclick="removeGear('${g.id}')">Zmazať</button>
 </div></td>
-</tr>`).join("")+"</table>";
+</tr>`).join("")}
+</table>`;
 }
 
 function drawInspections(){
-const f=selectedEmployee();
-const list=f==="all"?inspections:inspections.filter(i=>String(i.employee_id)===String(f));
-$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+
-list.map(i=>`<tr>
-<td>${esc(i.inspection_date)}</td>
+const filter=selectedEmployee();
+const list=filter==="all"?inspections:inspections.filter(i=>String(i.employee_id)===String(filter));
+
+$("inspectionList").innerHTML=
+`<table>
+<tr><th>Dátum</th><th>Pracovník</th><th>Akcie</th></tr>
+${list.map(i=>`
+<tr>
+<td>${esc(displayDate(i.inspection_date))}</td>
 <td>${esc(i.employees?.name)}</td>
-<td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td>
-</tr>`).join("")+"</table>";
+<td><div class="actions">
+<button onclick="openInspection('${i.id}')">Otvoriť protokol</button>
+<button class="red" onclick="deleteInspection('${i.id}')">Zmazať revíziu</button>
+</div></td>
+</tr>`).join("")}
+</table>`;
 }
 
-$("employeeFilter").addEventListener("change",()=>{
+$("employeeFilter").onchange=()=>{
 drawGear();
 drawInspections();
-});
+};
 
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
-document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
-["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));
+document.querySelectorAll("[data-tab]").forEach(button=>{
+button.onclick=()=>{
+document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));
+["employees","equipment","inspections","settings"].forEach(id=>{
+$(id).classList.toggle("hidden",id!==button.dataset.tab);
+});
 $("detail").classList.add("hidden");
+};
 });
 
 window.editEmployee=id=>{
 const e=employees.find(x=>String(x.id)===String(id));
-if(!e){say("Pracovník sa nenašiel.",true);return;}
+if(!e)return say("Pracovník sa nenašiel.",true);
+
 $("empId").value=e.id;
 $("empName").value=e.name||"";
 $("empCompany").value=e.company||"";
@@ -319,9 +370,10 @@ $("cancelEmpEdit").onclick=resetEmployeeForm;
 
 $("addEmp").onclick=async()=>{
 try{
-let name=$("empName").value.trim();
-let company=$("empCompany").value.trim();
+const name=$("empName").value.trim();
+const company=$("empCompany").value.trim();
 if(!name)throw Error("Zadaj meno pracovníka.");
+
 const id=$("empId").value;
 if(id){
 await run(db.from("employees").update({name,company}).eq("id",id));
@@ -348,7 +400,8 @@ el.value=formatted;
 
 window.editGear=id=>{
 const g=gear.find(x=>String(x.id)===String(id));
-if(!g){say("Výrobok sa nenašiel.",true);return;}
+if(!g)return say("Výrobok sa nenašiel.",true);
+
 $("gearId").value=g.id;
 $("gearEmployee").value=g.employee_id;
 $("maker").value=g.manufacturer||"";
@@ -363,7 +416,7 @@ window.scrollTo({top:0,behavior:"smooth"});
 
 function resetGearForm(){
 $("gearId").value="";
-["maker","model","standard","serial","year"].forEach(x=>$(x).value="");
+["maker","model","standard","serial","year"].forEach(id=>$(id).value="");
 $("addGear").textContent="Pridať výrobok";
 $("cancelGearEdit").classList.add("hidden");
 }
@@ -373,24 +426,27 @@ $("cancelGearEdit").onclick=resetGearForm;
 $("addGear").onclick=async()=>{
 try{
 if(!employees.length)throw Error("Najprv pridaj pracovníka.");
+
 const date=$("year").value.trim();
-let payload={
+const payload={
 employee_id:$("gearEmployee").value,
 manufacturer:$("maker").value.trim(),
 model:$("model").value.trim(),
 standard:$("standard").value.trim(),
 serial_number:$("serial").value.trim()
 };
+
 if(/^\d{4}$/.test(date)){
 const y=Number(date);
 if(y<1900||y>new Date().getFullYear())throw Error("Zadaj platný rok výroby.");
 payload.manufacture_year=y;
 payload.manufacture_date=null;
 }else{
-if(!validManufactureDate(date))throw Error("Zadaj platný dátum výroby vo formáte DD.MM.RRRR alebo rok RRRR.");
+if(!validManufactureDate(date))throw Error("Zadaj dátum DD.MM.RRRR alebo rok RRRR.");
 payload.manufacture_year=Number(date.slice(6));
 payload.manufacture_date=toIsoDate(date);
 }
+
 const id=$("gearId").value;
 if(id){
 await run(db.from("equipment").update(payload).eq("id",id));
@@ -408,8 +464,9 @@ say("Výrobok uložený.");
 
 $("importGear").onclick=async()=>{
 try{
-const employee=employees.find(e=>String(e.name||"").trim().toLowerCase()==="topilnytskyi");
-if(!employee)throw Error("Pracovníka Topilnytskyi najprv pridaj do zoznamu Pracovníci.");
+const employee=employees.find(e=>String(e.name||"").trim().toLowerCase().includes("topilnytskyi"));
+if(!employee)throw Error("Pracovníka Topilnytskyi najprv pridaj.");
+
 const data=[
 ["Petzl","EN12492","VERTEX","19E0191307857",2019],
 ["Petzl","EN355","ASAP SORBER 20","25E0647022525",2025],
@@ -445,8 +502,10 @@ const data=[
 ["SKYLOTEC","EN567, EN12841","H-064-R","0719-054",2019],
 ["Petzl","EN361, EN358, EN813","ASTRO BOD FAST","23F0488760096",2023]
 ];
+
 const existing=await run(db.from("equipment").select("serial_number").eq("employee_id",employee.id));
 const known=new Set(existing.map(x=>String(x.serial_number||"").trim()).filter(Boolean));
+
 const rows=data.filter(x=>!x[3]||!known.has(x[3])).map(x=>({
 employee_id:employee.id,
 manufacturer:x[0],
@@ -456,16 +515,22 @@ serial_number:x[3],
 manufacture_year:x[4],
 manufacture_date:null
 }));
-if(!rows.length){say("Všetkých 33 výrobkov už je v evidencii.");return;}
-if(!confirm(`Importovať ${rows.length} výrobkov pre Topilnytskyi? V zozname sú iba roky výroby, preto presný deň a mesiac zatiaľ zostanú prázdne.`))return;
+
+if(!rows.length){
+say("Všetkých 33 výrobkov už je v evidencii.");
+return;
+}
+
+if(!confirm(`Importovať ${rows.length} výrobkov pre Topilnytskyi?`))return;
+
 await run(db.from("equipment").insert(rows));
 await load();
-say(`Import dokončený. Pridaných výrobkov: ${rows.length}. Presné dátumy doplníš neskôr podľa označenia výrobkov.`);
+say(`Import dokončený. Pridaných výrobkov: ${rows.length}.`);
 }catch(e){say(e.message,true)}
 };
 
 window.removeEmployee=async id=>{
-if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;
+if(!confirm("Zmazať pracovníka?"))return;
 try{
 await run(db.from("employees").delete().eq("id",id));
 await load();
@@ -482,142 +547,221 @@ say("Výrobok zmazaný.");
 }catch(e){say(e.message,true)}
 };
 
+$("inspDate").value=todayLocal();
+
 $("createInspection").onclick=async()=>{
 try{
 if(!employees.length)throw Error("Najprv pridaj pracovníka.");
-let d=$("inspDate").value;
-if(!d)throw Error("Vyber dátum revízie.");
-let emp=$("inspEmployee").value;
-let i=await run(db.from("inspections").insert({employee_id:emp,inspection_date:d}).select().single());
-let rows=gear.filter(g=>g.employee_id===emp).map(g=>({inspection_id:i.id,equipment_id:g.id,result:"NEOVERENÉ",note:""}));
+
+const date=todayLocal();
+$("inspDate").value=date;
+const employeeId=$("inspEmployee").value;
+if(!employeeId)throw Error("Vyber pracovníka.");
+
+const inspection=await run(
+db.from("inspections")
+.insert({employee_id:employeeId,inspection_date:date})
+.select()
+.single()
+);
+
+const rows=gear.filter(g=>String(g.employee_id)===String(employeeId)).map(g=>({
+inspection_id:inspection.id,
+equipment_id:g.id,
+result:"NEOVERENÉ",
+note:""
+}));
+
 if(rows.length)await run(db.from("inspection_items").insert(rows));
+
 await load();
-await openInspection(i.id);
+await openInspection(inspection.id);
+say("Nová revízia bola vytvorená s dnešným dátumom.");
 }catch(e){say(e.message,true)}
 };
 
 window.openInspection=async id=>{
 try{
-active=inspections.find(i=>i.id===id);
-items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
-$("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
-$("detailMeta").textContent="Dátum revízie: "+active.inspection_date;
-$("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
-items.map((it,n)=>`<tr>
+active=inspections.find(i=>String(i.id)===String(id));
+if(!active)throw Error("Revízia sa nenašla.");
+
+items=await run(
+db.from("inspection_items")
+.select("*,equipment(*)")
+.eq("inspection_id",id)
+);
+
+$("detailTitle").textContent="Protokol – "+(active.employees?.name||"");
+$("detailMeta").innerHTML=
+`Dátum revízie: <input id="detailInspectionDate" type="date" value="${esc(active.inspection_date)}" style="max-width:190px">`;
+
+$("detailRows").innerHTML=
+`<table>
+<tr><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>
+${items.map((it,n)=>`
+<tr>
+<td>${esc(it.equipment?.manufacturer)}</td>
+<td>${esc(it.equipment?.model)}</td>
 <td>${esc(it.equipment?.standard)}</td>
-<td>${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td>
 <td>${esc(it.equipment?.serial_number)}</td>
-<td><select data-r="${n}">
-<option ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option>
-<option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option>
-<option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option>
-</select></td>
+<td>
+<select data-r="${n}">
+<option value="NEOVERENÉ" ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option>
+<option value="VYHOVUJE" ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option>
+<option value="NEVYHOVUJE" ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option>
+</select>
+</td>
 <td><input data-n="${n}" value="${esc(it.note)}"></td>
-</tr>`).join("")+"</table>";
+</tr>`).join("")}
+</table>`;
+
 $("detail").classList.remove("hidden");
 $("detail").scrollIntoView({behavior:"smooth"});
 }catch(e){say(e.message,true)}
 };
 
+window.deleteInspection=async id=>{
+if(!confirm("Naozaj zmazať túto revíziu? Vymazanie sa nedá vrátiť."))return;
+try{
+const childItems=await run(
+db.from("inspection_items").select("id").eq("inspection_id",id)
+);
+
+if(childItems.length){
+await run(db.from("inspection_items").delete().eq("inspection_id",id));
+}
+
+await run(db.from("inspections").delete().eq("id",id));
+
+if(active&&String(active.id)===String(id)){
+active=null;
+items=[];
+$("detail").classList.add("hidden");
+}
+
+await load();
+say("Revízia bola zmazaná.");
+}catch(e){say(e.message,true)}
+};
+
 $("saveResults").onclick=async()=>{
 try{
+if(!active)throw Error("Najprv otvor revíziu.");
+
+const newDate=$("detailInspectionDate").value;
+if(!newDate)throw Error("Vyber dátum revízie.");
+
+const inspectionId=active.id;
+
+await run(db.from("inspections").update({
+inspection_date:newDate
+}).eq("id",inspectionId));
+
 for(let n=0;n<items.length;n++){
 await run(db.from("inspection_items").update({
 result:document.querySelector(`[data-r="${n}"]`).value,
 note:document.querySelector(`[data-n="${n}"]`).value
 }).eq("id",items[n].id));
 }
-say("Výsledky uložené.");
+
+await load();
+active=inspections.find(i=>String(i.id)===String(inspectionId))||active;
+
+say("Zmeny revízie boli uložené.");
 }catch(e){say(e.message,true)}
 };
 
-function displayDate(value){
-if(!value)return "";
-const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-if(m)return `${m[3]}.${m[2]}.${m[1]}`;
-return String(value);
-}
-
 function buildInspectionHtml(){
 if(!active)throw Error("Najprv otvor revíziu.");
+
 const emp=employees.find(e=>String(e.id)===String(active.employee_id));
-const date=displayDate(active.inspection_date);
+const date=displayDate($("detailInspectionDate")?.value||active.inspection_date);
+
 const settings={
-name:$("sName").value||"",
-address:$("sAddress").value||"",
-ico:$("sIco").value||"",
-cert:$("sCert").value||"",
-valid:displayDate($("sValid").value)
+name:$("sName").value||"Roman TOPILNYTSKYI",
+address:$("sAddress").value||"J. Murgaša 1320/3, Michalovce, Slovensko",
+ico:$("sIco").value||"53706056",
+cert:$("sCert").value||"POZ-334",
+valid:"17.06.2027"
 };
 
-const rows=items.map(it=>{
-const result=it.result||"NEOVERENÉ";
+const rows=items.map((it,n)=>{
+const result=document.querySelector(`[data-r="${n}"]`)?.value||it.result||"NEOVERENÉ";
+const note=document.querySelector(`[data-n="${n}"]`)?.value??it.note??"";
 const cls=result==="VYHOVUJE"?"good":result==="NEVYHOVUJE"?"bad":"pending";
+
 return `<tr>
 <td>${esc(it.equipment?.manufacturer||"")}</td>
 <td>${esc(it.equipment?.model||"")}</td>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
 <td><span class="${cls}">${esc(result)}</span></td>
-<td>${esc(it.note||"")}</td>
+<td>${esc(note)}</td>
 </tr>`;
 }).join("");
 
 const html=document.createElement("div");
 html.className="pdf-document";
+
 html.innerHTML=`
-<style>
-.pdf-document{font-family:Arial,sans-serif;color:#172532;background:#fff;padding:12mm;width:277mm;font-size:10pt;line-height:1.35}
-.pdf-document h1{font-size:17pt;margin:0 0 7mm;color:#17334d}
-.pdf-document .meta{margin:2mm 0}
-.pdf-document .person{font-weight:bold;margin-top:6mm}
-.pdf-document table{width:100%;border-collapse:collapse;min-width:0;margin-top:7mm;font-size:9pt}
-.pdf-document th{background:#17334d;color:#fff;text-align:left;padding:3mm;border:1px solid #cbd5df}
-.pdf-document td{padding:2.5mm;border:1px solid #cbd5df;vertical-align:top;overflow-wrap:anywhere}
-.pdf-document .good{display:inline-block;background:#d9f2df;color:#14652b;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
-.pdf-document .bad{display:inline-block;background:#f8dada;color:#a11d1d;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
-.pdf-document .pending{display:inline-block;background:#edf0f2;color:#34495e;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
-.pdf-document .signatures{display:flex;justify-content:space-between;margin-top:18mm}
-.pdf-document .footer{font-size:8pt;color:#657482;margin-top:12mm}
-</style>
 <h1>PROTOKOL O ODBORNEJ REVÍZII OOPP</h1>
+
 <div class="meta"><b>Revízor:</b> ${esc(settings.name)}</div>
 <div class="meta"><b>Adresa:</b> ${esc(settings.address)}</div>
 <div class="meta"><b>IČO:</b> ${esc(settings.ico)}</div>
 <div class="meta"><b>Osvedčenie:</b> ${esc(settings.cert)}</div>
 <div class="meta"><b>Platnosť osvedčenia do:</b> ${esc(settings.valid)}</div>
+
 <div class="person">Pracovník: ${esc(emp?.name||active.employees?.name||"")}</div>
 <div class="meta"><b>Dátum revízie:</b> ${esc(date)}</div>
+
 <table>
-<thead><tr>
-<th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th>
-</tr></thead>
+<thead>
+<tr>
+<th>Výrobca</th>
+<th>Typ</th>
+<th>Norma</th>
+<th>Sériové číslo</th>
+<th>Výsledok</th>
+<th>Poznámka</th>
+</tr>
+</thead>
 <tbody>${rows}</tbody>
 </table>
+
 <div class="signatures">
 <div>Podpis revízora: __________________________</div>
 <div>Miesto a dátum: __________________________</div>
 </div>
-<div class="footer">Protokol bol vytvorený v systéme OOPP – Revízie.</div>`;
+
+<div class="footer">Protokol bol vytvorený v systéme OOPP – Revízie.</div>
+`;
+
 return html;
 }
 
 function pdfFileName(){
 const emp=employees.find(e=>String(e.id)===String(active?.employee_id));
-const safe=(emp?.name||"pracovnik").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_");
+const safe=(emp?.name||"pracovnik")
+.normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"")
+.replace(/[^a-zA-Z0-9_-]+/g,"_");
+
 return `Protokol_revizie_${safe}_${active?.inspection_date||""}.pdf`;
 }
 
 async function makePdfBlob(){
 if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
+
 const element=buildInspectionHtml();
+
 const options={
 margin:0,
-filename:pdfFileName(),
 image:{type:"jpeg",quality:0.98},
 html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},
 jsPDF:{unit:"mm",format:"a4",orientation:"landscape"}
 };
+
 const worker=html2pdf().set(options).from(element).toPdf();
 const pdf=await worker.get("pdf");
 return pdf.output("blob");
@@ -648,8 +792,13 @@ $("sharePdf").onclick=async()=>{
 try{
 const blob=await makePdfBlob();
 const file=new File([blob],pdfFileName(),{type:"application/pdf"});
+
 if(navigator.canShare&&navigator.canShare({files:[file]})){
-await navigator.share({files:[file],title:"Protokol revízie",text:"Protokol revízie OOPP"});
+await navigator.share({
+files:[file],
+title:"Protokol revízie",
+text:"Protokol revízie OOPP"
+});
 }else{
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
@@ -657,43 +806,55 @@ a.href=url;
 a.download=pdfFileName();
 a.click();
 setTimeout(()=>URL.revokeObjectURL(url),60000);
-say("Zdieľanie súborov nie je v tomto prehliadači dostupné. PDF bolo stiahnuté.");
+say("PDF bolo stiahnuté. Zdieľanie nie je dostupné v tomto prehliadači.");
 }
-}catch(e){if(e.name!=="AbortError")say(e.message,true)}
+}catch(e){
+if(e.name!=="AbortError")say(e.message,true);
+}
 };
 
 async function loadSettings(){
 try{
-let s=await run(db.from("inspector_settings").select("*").maybeSingle());
-if(s){
-$("sName").value=s.name||"";
-$("sAddress").value=s.address||"";
-$("sIco").value=s.ico||"";
-$("sCert").value=s.certificate||"";
-$("sValid").value=s.valid_until||"";
+const s=await run(db.from("inspector_settings").select("*").maybeSingle());
+
+$("sName").value=s?.name||"Roman TOPILNYTSKYI";
+$("sAddress").value=s?.address||"J. Murgaša 1320/3, Michalovce, Slovensko";
+$("sIco").value=s?.ico||"53706056";
+$("sCert").value=s?.certificate||"POZ-334";
+
+/* Platnosť overená podľa nahratého certifikátu */
+$("sValid").value=CERTIFICATE_VALID_UNTIL;
+}catch(e){
+say("Údaje revízora: "+e.message,true);
 }
-}catch(e){say("Údaje revízora: "+e.message,true)}
 }
 
 $("saveSettings").onclick=async()=>{
 try{
-let {data:{user}}=await db.auth.getUser();
-let row={
+const {data:{user}}=await db.auth.getUser();
+if(!user)throw Error("Používateľ nie je prihlásený.");
+
+const row={
 owner_id:user.id,
 name:$("sName").value.trim(),
 address:$("sAddress").value.trim(),
 ico:$("sIco").value.trim(),
 certificate:$("sCert").value.trim(),
-valid_until:$("sValid").value||null
+valid_until:CERTIFICATE_VALID_UNTIL
 };
+
 await run(db.from("inspector_settings").upsert(row,{onConflict:"owner_id"}));
+$("sValid").value=CERTIFICATE_VALID_UNTIL;
 say("Údaje revízora uložené.");
 }catch(e){say(e.message,true)}
 };
 
 $("signin").onclick=async()=>{
 try{
-let {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
+const {error}=await db.auth.signInWithPassword({
+email:$("email").value,
+password:$("password").value
+});
 if(error)throw error;
 await init();
 }catch(e){say(e.message,true)}
@@ -705,21 +866,29 @@ location.reload();
 };
 
 async function init(){
-let {data:{session}}=await db.auth.getSession();
+const {data:{session}}=await db.auth.getSession();
 if(!session)return;
+
 $("login").classList.add("hidden");
 $("app").classList.remove("hidden");
 $("logout").classList.remove("hidden");
-try{await load()}catch(e){say("Chyba databázy: "+e.message,true)}
+$("inspDate").value=todayLocal();
+
+try{
+await load();
+}catch(e){
+say("Chyba databázy: "+e.message,true);
+}
 }
 
-db.auth.onAuthStateChange((_e,s)=>{
-if(!s){
+db.auth.onAuthStateChange((_event,session)=>{
+if(!session){
 $("login").classList.remove("hidden");
 $("app").classList.add("hidden");
 $("logout").classList.add("hidden");
 }
 });
+
 init();
 </script>
 </body>
