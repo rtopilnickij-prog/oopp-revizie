@@ -35,25 +35,15 @@ table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{t
 </div>
 <section id="employees" class="card">
 <h2>Pracovníci</h2>
-<div class="row"><div><label>Meno a priezvisko</label><input id="empName" placeholder="Meno pracovníka"></div><div><label>Firma / poznámka</label><input id="empCompany" placeholder="Firma alebo osobné číslo"></div><button id="addEmp">Uložiť pracovníka</button></div>
+<input id="empId" type="hidden">
+<div class="row"><div><label>Meno a priezvisko</label><input id="empName" placeholder="Meno pracovníka"></div><div><label>Firma / poznámka</label><input id="empCompany" placeholder="Firma alebo osobné číslo"></div><button id="addEmp">Uložiť pracovníka</button><button id="cancelEmpEdit" class="secondary hidden" type="button">Zrušiť úpravu</button></div>
 <div class="tablewrap" id="employeesList"></div>
 </section>
 <section id="equipment" class="card hidden">
 <h2>Výstroj</h2>
-<input id="gearId" type="hidden">
-<div class="row">
-<div><label>Pracovník</label><select id="gearEmployee"></select></div>
-<div><label>Výrobca</label><input id="maker" placeholder="Petzl"></div>
-<div><label>Typ / model</label><input id="model" placeholder="VERTEX"></div>
-</div>
-<div class="row">
-<div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div>
-<div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div>
-<div><label>Dátum výroby</label><input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR"></div>
-<button id="addGear">Pridať výrobok</button>
-<button id="cancelGearEdit" class="secondary hidden" type="button">Zrušiť úpravu</button>
-<button id="importGear" class="secondary" type="button">Importovať zoznam Topilnytskyi (33)</button>
-</div>
+<div class="row"><div><label>Pracovník</label><select id="gearEmployee"></select></div><div><label>Výrobca</label><input id="maker" placeholder="Petzl"></div><div><label>Typ / model</label><input id="model" placeholder="VERTEX"></div></div>
+<div class="row"><div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div><div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div><div><label>Dátum výroby</label><input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR"></div><button id="addGear">Pridať výrobok</button><button id="importGear" class="secondary" type="button">Importovať zoznam Topilnytskyi (33)</button></div>
+
 <div class="tablewrap" id="gearList"></div>
 </section>
 <section id="inspections" class="card hidden">
@@ -68,10 +58,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{t
 <section id="settings" class="card hidden">
 <h2>Údaje revízora</h2>
 <div class="two">
-<div><label>Meno revízora</label><input id="sName"></div>
-<div><label>Adresa prevádzky</label><input id="sAddress"></div>
-<div><label>IČO</label><input id="sIco"></div>
-<div><label>Osvedčenie</label><input id="sCert"></div>
+<div><label>Meno revízora</label><input id="sName"></div><div><label>Adresa prevádzky</label><input id="sAddress"></div>
+<div><label>IČO</label><input id="sIco"></div><div><label>Osvedčenie</label><input id="sCert"></div>
 <div><label>Platnosť osvedčenia do</label><input id="sValid" type="date"></div>
 </div><br><button id="saveSettings">Uložiť údaje</button>
 <p class="muted">Tieto údaje sa ukladajú v súkromnej tabuľke Supabase, prístupnej len tvojmu účtu.</p>
@@ -81,16 +69,19 @@ table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{t
 const SUPABASE_URL="https://sdzmwefgfsfactvanlev.supabase.co";
 const SUPABASE_KEY="sb_publishable__41IPnYIlQOFMxGWDcXTVg__thcncZI";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const $=id=>document.getElementById(id);
-let employees=[],gear=[],inspections=[],active=null,items=[];
-
+const $=id=>document.getElementById(id);let employees=[],gear=[],inspections=[],active=null,items=[];
 function say(t,bad=false){$("msg").textContent=t;$("msg").className="msg "+(bad?"err":"ok");}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-
 function formatManufactureDate(g){
 const value=g.manufacture_date;
 if(value){const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return `${m[3]}.${m[2]}.${m[1]}`;}
 return g.manufacture_year?String(g.manufacture_year):"";
+}
+function formatDateInput(value){
+const digits=String(value||"").replace(/\D/g,"").slice(0,8);
+if(digits.length<=2)return digits;
+if(digits.length<=4)return digits.slice(0,2)+"."+digits.slice(2);
+return digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
 }
 function validManufactureDate(value){
 if(!/^\d{2}\.\d{2}\.\d{4}$/.test(value))return false;
@@ -100,112 +91,76 @@ const d=new Date(Date.UTC(year,month-1,day));
 return d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===day;
 }
 function toIsoDate(value){const [day,month,year]=value.split(".");return `${year}-${month}-${day}`;}
-
 async function run(q){let {data,error}=await q;if(error)throw error;return data;}
-
 async function load(){
-employees=await run(db.from("employees").select("*").order("name"));
-gear=await run(db.from("equipment").select("*").order("created_at"));
-inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
-drawEmployees();fillEmployees();drawGear();drawInspections();await loadSettings();
+ employees=await run(db.from("employees").select("*").order("name"));
+ gear=await run(db.from("equipment").select("*").order("created_at"));
+ inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
+ drawEmployees();fillEmployees();drawGear();drawInspections();await loadSettings();
 }
-function fillEmployees(){
-let opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");
-$("gearEmployee").innerHTML=opts;$("inspEmployee").innerHTML=opts;
+function fillEmployees(){let opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");$("gearEmployee").innerHTML=opts;$("inspEmployee").innerHTML=opts;}
+function drawEmployees(){$("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th>Akcie</th></tr>"+employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.company)}</td><td><div class="actions"><button class="secondary" onclick="editEmployee('${e.id}')">Upraviť</button><button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button></div></td></tr>`).join("")+"</table>";}
+function drawGear(){ $("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th></th></tr>"+gear.map(g=>`<tr><td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td><td>${esc(g.manufacturer)}</td><td>${esc(g.model)}</td><td>${esc(g.standard)}</td><td>${esc(g.serial_number)}</td><td>${formatManufactureDate(g)}</td><td><button class="red" onclick="removeGear('${g.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
+function drawInspections(){$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+inspections.map(i=>`<tr><td>${esc(i.inspection_date)}</td><td>${esc(i.employees?.name)}</td><td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td></tr>`).join("")+"</table>";}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));$("detail").classList.add("hidden");});
+window.editEmployee=id=>{
+const e=employees.find(x=>String(x.id)===String(id));
+if(!e){say("Pracovník sa nenašiel.",true);return;}
+$("empId").value=e.id;
+$("empName").value=e.name||"";
+$("empCompany").value=e.company||"";
+$("addEmp").textContent="Uložiť zmeny";
+$("cancelEmpEdit").classList.remove("hidden");
+$("empName").focus();
+window.scrollTo({top:0,behavior:"smooth"});
+};
+function resetEmployeeForm(){
+$("empId").value="";
+$("empName").value="";
+$("empCompany").value="";
+$("addEmp").textContent="Uložiť pracovníka";
+$("cancelEmpEdit").classList.add("hidden");
 }
-function drawEmployees(){
-$("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th></th></tr>"+
-employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.company)}</td><td><button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button></td></tr>`).join("")+"</table>";
-}
-function drawGear(){
-$("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th>Akcie</th></tr>"+
-gear.map(g=>`<tr><td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td><td>${esc(g.manufacturer)}</td><td>${esc(g.model)}</td><td>${esc(g.standard)}</td><td>${esc(g.serial_number)}</td><td>${formatManufactureDate(g)}</td><td><div class="actions"><button class="secondary" onclick="editGear('${g.id}')">Upraviť</button><button class="red" onclick="removeGear('${g.id}')">Zmazať</button></div></td></tr>`).join("")+"</table>";
-}
-function drawInspections(){
-$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+
-inspections.map(i=>`<tr><td>${esc(i.inspection_date)}</td><td>${esc(i.employees?.name)}</td><td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td></tr>`).join("")+"</table>";
-}
-
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
-document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
-["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));
-$("detail").classList.add("hidden");
-});
-
+$("cancelEmpEdit").onclick=resetEmployeeForm;
 $("addEmp").onclick=async()=>{
 try{
-let name=$("empName").value.trim();
+const name=$("empName").value.trim();
+const company=$("empCompany").value.trim();
 if(!name)throw Error("Zadaj meno pracovníka.");
-await run(db.from("employees").insert({name,company:$("empCompany").value.trim()}));
-$("empName").value="";$("empCompany").value="";
-await load();say("Pracovník uložený.");
+const id=$("empId").value;
+if(id){
+await run(db.from("employees").update({name,company}).eq("id",id));
+resetEmployeeForm();
+await load();
+say("Údaje pracovníka boli upravené.");
+}else{
+await run(db.from("employees").insert({name,company}));
+resetEmployeeForm();
+await load();
+say("Pracovník uložený.");
+}
 }catch(e){say(e.message,true)}
 };
-
 $("year").addEventListener("input",()=>{
-const el=$("year");
-const digits=el.value.replace(/\D/g,"").slice(0,8);
+const el=$("year");const digits=el.value.replace(/\D/g,"").slice(0,8);
 let formatted=digits;
 if(digits.length>2)formatted=digits.slice(0,2)+"."+digits.slice(2);
 if(digits.length>4)formatted=digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
 el.value=formatted;
 });
-
-window.editGear=id=>{
-const g=gear.find(x=>String(x.id)===String(id));
-if(!g){say("Výrobok sa nenašiel.",true);return;}
-$("gearId").value=g.id;
-$("gearEmployee").value=g.employee_id;
-$("maker").value=g.manufacturer||"";
-$("model").value=g.model||"";
-$("standard").value=g.standard||"";
-$("serial").value=g.serial_number||"";
-$("year").value=g.manufacture_date?formatManufactureDate(g):"";
-$("addGear").textContent="Uložiť zmeny";
-$("cancelGearEdit").classList.remove("hidden");
-$("year").focus();
-window.scrollTo({top:0,behavior:"smooth"});
-};
-
-function resetGearForm(){
-$("gearId").value="";
-["maker","model","standard","serial","year"].forEach(x=>$(x).value="");
-$("addGear").textContent="Pridať výrobok";
-$("cancelGearEdit").classList.add("hidden");
-}
-$("cancelGearEdit").onclick=resetGearForm;
-
-$("addGear").onclick=async()=>{
-try{
+$("addGear").onclick=async()=>{try{
 if(!employees.length)throw Error("Najprv pridaj pracovníka.");
 const date=$("year").value.trim();
 if(!validManufactureDate(date))throw Error("Zadaj platný dátum výroby vo formáte DD.MM.RRRR. Dátum nesmie byť v budúcnosti.");
 const iso=toIsoDate(date);
-const row={
-employee_id:$("gearEmployee").value,
-manufacturer:$("maker").value.trim(),
-model:$("model").value.trim(),
-standard:$("standard").value.trim(),
-serial_number:$("serial").value.trim(),
-manufacture_year:Number(iso.slice(0,4)),
-manufacture_date:iso
-};
-if(!row.manufacturer||!row.model||!row.serial_number)throw Error("Vyplň výrobcu, typ/model a sériové číslo.");
-const id=$("gearId").value;
-if(id){
-await run(db.from("equipment").update(row).eq("id",id));
-resetGearForm();await load();say("Údaje výrobku boli upravené.");
-}else{
-await run(db.from("equipment").insert(row));
-resetGearForm();await load();say("Výrobok uložený.");
-}
-}catch(e){say(e.message,true)}
-};
+await run(db.from("equipment").insert({employee_id:$("gearEmployee").value,manufacturer:$("maker").value.trim(),model:$("model").value.trim(),standard:$("standard").value.trim(),serial_number:$("serial").value.trim(),manufacture_year:Number(iso.slice(0,4)),manufacture_date:iso}));
+["maker","model","standard","serial","year"].forEach(x=>$(x).value="");await load();say("Výrobok uložený.");
+}catch(e){say(e.message,true)}};
 
 $("importGear").onclick=async()=>{
 try{
-const employee=employees.find(e=>String(e.name||"").trim().toLowerCase().includes("topilnytskyi"));
-if(!employee)throw Error("Najprv pridaj pracovníka Topilnytskyi na karte Pracovníci.");
+const employee=employees.find(e=>String(e.name||"").trim().toLowerCase()==="topilnytskyi");
+if(!employee)throw Error("Pracovníka Topilnytskyi najprv pridaj do zoznamu Pracovníci.");
 const data=[
 ["Petzl","EN12492","VERTEX","19E0191307857",2019],
 ["Petzl","EN355","ASAP SORBER 20","25E0647022525",2025],
@@ -248,96 +203,23 @@ employee_id:employee.id,manufacturer:x[0],standard:x[1],model:x[2],
 serial_number:x[3],manufacture_year:x[4],manufacture_date:null
 }));
 if(!rows.length){say("Všetkých 33 výrobkov už je v evidencii.");return;}
-if(!confirm(`Importovať ${rows.length} výrobkov pre Topilnytskyi? V pôvodnom zozname je uvedený iba rok výroby, preto presný dátum DD.MM.RRRR zostane prázdny.`))return;
+if(!confirm(`Importovať ${rows.length} výrobkov pre Topilnytskyi? V zozname sú iba roky výroby, preto presný deň a mesiac zatiaľ zostanú prázdne.`))return;
 await run(db.from("equipment").insert(rows));
 await load();
-say(`Import dokončený. Pridaných výrobkov: ${rows.length}. Doplň presný dátum výroby podľa označenia výrobku.`);
+say(`Import dokončený. Pridaných výrobkov: ${rows.length}. Presné dátumy doplníš neskôr podľa označenia výrobkov.`);
 }catch(e){say(e.message,true)}
 };
-
-window.removeEmployee=async id=>{
-if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;
-try{await run(db.from("employees").delete().eq("id",id));await load();say("Pracovník zmazaný.");}
-catch(e){say(e.message,true)}
-};
-window.removeGear=async id=>{
-if(!confirm("Zmazať výrobok?"))return;
-try{await run(db.from("equipment").delete().eq("id",id));await load();say("Výrobok zmazaný.");}
-catch(e){say(e.message,true)}
-};
-
-$("createInspection").onclick=async()=>{
-try{
-if(!employees.length)throw Error("Najprv pridaj pracovníka.");
-let d=$("inspDate").value;
-if(!d)throw Error("Vyber dátum revízie.");
-let emp=$("inspEmployee").value;
-let i=await run(db.from("inspections").insert({employee_id:emp,inspection_date:d}).select().single());
-let rows=gear.filter(g=>g.employee_id===emp).map(g=>({inspection_id:i.id,equipment_id:g.id,result:"NEOVERENÉ",note:""}));
-if(rows.length)await run(db.from("inspection_items").insert(rows));
-await load();await openInspection(i.id);
-}catch(e){say(e.message,true)}
-};
-
-window.openInspection=async id=>{
-try{
-active=inspections.find(i=>i.id===id);
-items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
-$("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
-$("detailMeta").textContent="Dátum revízie: "+active.inspection_date;
-$("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
-items.map((it,n)=>`<tr><td>${esc(it.equipment?.standard)}</td><td>${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td><td>${esc(it.equipment?.serial_number)}</td><td><select data-r="${n}"><option ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option><option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option><option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option></select></td><td><input data-n="${n}" value="${esc(it.note)}"></td></tr>`).join("")+"</table>";
-$("detail").classList.remove("hidden");
-$("detail").scrollIntoView({behavior:"smooth"});
-}catch(e){say(e.message,true)}
-};
-
-$("saveResults").onclick=async()=>{
-try{
-for(let n=0;n<items.length;n++){
-await run(db.from("inspection_items").update({
-result:document.querySelector(`[data-r="${n}"]`).value,
-note:document.querySelector(`[data-n="${n}"]`).value
-}).eq("id",items[n].id));
-}
-say("Výsledky uložené.");
-}catch(e){say(e.message,true)}
-};
+window.removeEmployee=async id=>{if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;try{await run(db.from("employees").delete().eq("id",id));await load();say("Pracovník zmazaný.")}catch(e){say(e.message,true)}};
+window.removeGear=async id=>{if(!confirm("Zmazať výrobok?"))return;try{await run(db.from("equipment").delete().eq("id",id));await load();say("Výrobok zmazaný.")}catch(e){say(e.message,true)}};
+$("createInspection").onclick=async()=>{try{if(!employees.length)throw Error("Najprv pridaj pracovníka.");let d=$("inspDate").value;if(!d)throw Error("Vyber dátum revízie.");let emp=$("inspEmployee").value;let i=await run(db.from("inspections").insert({employee_id:emp,inspection_date:d}).select().single());let rows=gear.filter(g=>g.employee_id===emp).map(g=>({inspection_id:i.id,equipment_id:g.id,result:"NEOVERENÉ",note:""}));if(rows.length)await run(db.from("inspection_items").insert(rows));await load();await openInspection(i.id)}catch(e){say(e.message,true)}};
+window.openInspection=async id=>{try{active=inspections.find(i=>i.id===id);items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));$("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");$("detailMeta").textContent="Dátum revízie: "+active.inspection_date;$("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+items.map((it,n)=>`<tr><td>${esc(it.equipment?.standard)}</td><td>${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td><td>${esc(it.equipment?.serial_number)}</td><td><select data-r="${n}"><option ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option><option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option><option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option></select></td><td><input data-n="${n}" value="${esc(it.note)}"></td></tr>`).join("")+"</table>";$("detail").classList.remove("hidden");$("detail").scrollIntoView({behavior:"smooth"});}catch(e){say(e.message,true)}};
+$("saveResults").onclick=async()=>{try{for(let n=0;n<items.length;n++){await run(db.from("inspection_items").update({result:document.querySelector(`[data-r="${n}"]`).value,note:document.querySelector(`[data-n="${n}"]`).value}).eq("id",items[n].id));}say("Výsledky uložené.")}catch(e){say(e.message,true)}};
 $("printPdf").onclick=()=>window.print();
-
-async function loadSettings(){
-try{
-let s=await run(db.from("inspector_settings").select("*").maybeSingle());
-if(s){
-$("sName").value=s.name||"";$("sAddress").value=s.address||"";
-$("sIco").value=s.ico||"";$("sCert").value=s.certificate||"";
-$("sValid").value=s.valid_until||"";
-}
-}catch(e){say("Údaje revízora: "+e.message,true)}
-}
-$("saveSettings").onclick=async()=>{
-try{
-let {data:{user}}=await db.auth.getUser();
-let row={owner_id:user.id,name:$("sName").value.trim(),address:$("sAddress").value.trim(),ico:$("sIco").value.trim(),certificate:$("sCert").value.trim(),valid_until:$("sValid").value||null};
-await run(db.from("inspector_settings").upsert(row,{onConflict:"owner_id"}));
-say("Údaje revízora uložené.");
-}catch(e){say(e.message,true)}
-};
-$("signin").onclick=async()=>{
-try{
-let {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});
-if(error)throw error;await init();
-}catch(e){say(e.message,true)}
-};
+async function loadSettings(){try{let s=await run(db.from("inspector_settings").select("*").maybeSingle());if(s){$("sName").value=s.name||"";$("sAddress").value=s.address||"";$("sIco").value=s.ico||"";$("sCert").value=s.certificate||"";$("sValid").value=s.valid_until||""}}catch(e){say("Údaje revízora: "+e.message,true)}}
+$("saveSettings").onclick=async()=>{try{let {data:{user}}=await db.auth.getUser();let row={owner_id:user.id,name:$("sName").value.trim(),address:$("sAddress").value.trim(),ico:$("sIco").value.trim(),certificate:$("sCert").value.trim(),valid_until:$("sValid").value||null};await run(db.from("inspector_settings").upsert(row,{onConflict:"owner_id"}));say("Údaje revízora uložené.")}catch(e){say(e.message,true)}};
+$("signin").onclick=async()=>{try{let {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;await init()}catch(e){say(e.message,true)}};
 $("logout").onclick=async()=>{await db.auth.signOut();location.reload()};
-async function init(){
-let {data:{session}}=await db.auth.getSession();
-if(!session)return;
-$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
-try{await load()}catch(e){say("Chyba databázy: "+e.message,true)}
-}
-db.auth.onAuthStateChange((_e,s)=>{
-if(!s){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden")}
-});
+async function init(){let {data:{session}}=await db.auth.getSession();if(!session)return;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");try{await load()}catch(e){say("Chyba databázy: "+e.message,true)}}
+db.auth.onAuthStateChange((_e,s)=>{if(!s){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden")}});
 init();
 </script></body></html>
