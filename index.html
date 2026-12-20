@@ -534,7 +534,9 @@ if(m)return `${m[3]}.${m[2]}.${m[1]}`;
 return String(value);
 }
 
+
 function buildInspectionHtml(){
+
 if(!active)throw Error("Najprv otvor revíziu.");
 
 const emp=employees.find(e=>String(e.id)===String(active.employee_id));
@@ -547,11 +549,14 @@ cert:$("sCert").value||"",
 valid:displayDate($("sValid").value)
 };
 
+const email="rtopilnytskyi@gmail.com";
 const logoUrl=new URL("logo.png",window.location.href).href;
 
 const rows=items.map(it=>{
 const result=it.result||"NEOVERENÉ";
-const cls=result==="VYHOVUJE"?"good":result==="NEVYHOVUJE"?"bad":"pending";
+const cls=result==="VYHOVUJE"?"good":
+result==="NEVYHOVUJE"?"bad":"pending";
+
 return `<tr>
 <td>${esc(it.equipment?.manufacturer||"")}</td>
 <td>${esc(it.equipment?.model||"")}</td>
@@ -568,146 +573,158 @@ html.className="pdf-document";
 html.innerHTML=`
 <style>
 .pdf-document{
-display:block;
-position:relative;
-top:0;
-left:0;
 font-family:Arial,sans-serif;
 color:#172532;
-background:#fff;
+background:white;
 width:277mm;
 padding:0;
 margin:0;
 font-size:8.5pt;
-line-height:1.22;
+line-height:1.25;
 box-sizing:border-box;
 }
 .pdf-document *{box-sizing:border-box}
+
 .pdf-header{
 display:flex;
 align-items:center;
-gap:7mm;
+gap:8mm;
 width:100%;
-height:25mm;
-margin:0 0 2mm;
+margin:0 0 4mm;
 padding:0 3mm;
 break-inside:avoid;
 page-break-inside:avoid;
 }
+
 .pdf-logo{
-display:block;
-width:35mm;
-height:23mm;
+width:36mm;
+height:27mm;
 object-fit:contain;
-flex:0 0 35mm;
+flex-shrink:0;
 }
+
 .reviewer-info{
 flex:1;
-min-width:0;
-font-size:8.5pt;
-line-height:1.4;
+font-size:9pt;
+line-height:1.5;
 }
-.reviewer-info div{margin:0 0 .5mm;overflow-wrap:anywhere}
-.validity{
-font-size:8pt;
-text-align:right;
-margin:0 3mm 2mm;
-break-inside:avoid;
-page-break-inside:avoid;
+
+.reviewer-info div{
+margin-bottom:0.5mm;
 }
+
 .pdf-document h1{
 font-size:15pt;
 text-align:center;
 color:#17334d;
-margin:2mm 0 3mm;
-line-height:1.15;
-break-after:avoid;
-page-break-after:avoid;
+margin:3mm 0 4mm;
 }
+
 .protocol-info{
 font-size:8.5pt;
-line-height:1.4;
-margin:0 2mm 2.5mm;
-break-inside:avoid;
-page-break-inside:avoid;
+line-height:1.5;
+margin:0 2mm 3mm;
 }
-.protocol-info div{margin:.5mm 0}
+
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
 table-layout:fixed;
-margin:0;
 font-size:7.5pt;
+margin:0;
 }
-.pdf-document thead{display:table-header-group}
+
+.pdf-document thead{
+display:table-header-group;
+}
+
 .pdf-document tr{
 break-inside:avoid;
 page-break-inside:avoid;
 }
+
 .pdf-document th{
 background:#17334d;
-color:#fff;
+color:white;
 text-align:left;
 padding:1.6mm 1.3mm;
 border:1px solid #cbd5df;
-font-weight:bold;
 }
+
 .pdf-document td{
 padding:1.4mm 1.3mm;
 border:1px solid #cbd5df;
 vertical-align:middle;
 overflow-wrap:anywhere;
-word-break:normal;
 }
+
 .pdf-document th:nth-child(1){width:13%}
 .pdf-document th:nth-child(2){width:17%}
 .pdf-document th:nth-child(3){width:18%}
 .pdf-document th:nth-child(4){width:20%}
 .pdf-document th:nth-child(5){width:14%}
 .pdf-document th:nth-child(6){width:18%}
+
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
+
 .pdf-document .signatures{
 display:flex;
 justify-content:space-between;
-gap:8mm;
 margin-top:8mm;
 font-size:8.5pt;
 break-inside:avoid;
-page-break-inside:avoid;
 }
+
 .pdf-document .footer{
 font-size:7.5pt;
 color:#657482;
 margin-top:4mm;
-break-inside:avoid;
-page-break-inside:avoid;
 }
 </style>
 
 <div class="pdf-header">
-<img class="pdf-logo" src="${esc(logoUrl)}" alt="Logo revízora">
-<div class="reviewer-info">
-<div><b>Revízor:</b> ${esc(settings.name)}</div>
-<div><b>Adresa:</b> ${esc(settings.address)}</div>
-<div><b>IČO:</b> ${esc(settings.ico)}</div>
-<div><b>Osvedčenie:</b> ${esc(settings.cert)}</div>
-</div>
-</div>
 
-<div class="validity">
-Platnosť osvedčenia do: ${esc(settings.valid)}
+<img class="pdf-logo"
+src="${esc(logoUrl)}"
+alt="Logo revízora">
+
+<div class="reviewer-info">
+
+<div><b>Revízor:</b> ${esc(settings.name)}</div>
+
+<div><b>Adresa:</b> ${esc(settings.address)}</div>
+
+<div><b>IČO:</b> ${esc(settings.ico)}</div>
+
+<div><b>Osvedčenie:</b> ${esc(settings.cert)}</div>
+
+<div><b>Platnosť osvedčenia do:</b> ${esc(settings.valid)}</div>
+
+<div><b>E-mail:</b> ${email}</div>
+
+</div>
 </div>
 
 <h1>PROTOKOL O ODBORNEJ REVÍZII OOPP</h1>
 
 <div class="protocol-info">
-<div><b>Pracovník:</b> ${esc(emp?.name||active.employees?.name||"")}</div>
-<div><b>Dátum revízie:</b> ${esc(displayDate(active.inspection_date))}</div>
+
+<div>
+<b>Pracovník:</b>
+${esc(emp?.name||active.employees?.name||"")}
+</div>
+
+<div>
+<b>Dátum revízie:</b>
+${esc(displayDate(active.inspection_date))}
+</div>
+
 </div>
 
 <table>
+
 <thead>
 <tr>
 <th>Výrobca</th>
@@ -718,7 +735,11 @@ Platnosť osvedčenia do: ${esc(settings.valid)}
 <th>Poznámka</th>
 </tr>
 </thead>
-<tbody>${rows}</tbody>
+
+<tbody>
+${rows}
+</tbody>
+
 </table>
 
 <div class="signatures">
@@ -726,11 +747,15 @@ Platnosť osvedčenia do: ${esc(settings.valid)}
 <div>Miesto a dátum: __________________________</div>
 </div>
 
-<div class="footer">Protokol bol vytvorený v systéme OOPP – Revízie.</div>
+<div class="footer">
+Protokol bol vytvorený v systéme OOPP – Revízie.
+</div>
+
 `;
 
 return html;
 }
+
 
 function pdfFileName(){
 const emp=employees.find(e=>String(e.id)===String(active?.employee_id));
