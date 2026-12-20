@@ -41,10 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}th,td{t
 <section id="equipment" class="card hidden">
 <h2>Výstroj</h2>
 <div class="row"><div><label>Pracovník</label><select id="gearEmployee"></select></div><div><label>Výrobca</label><input id="maker" placeholder="Petzl"></div><div><label>Typ / model</label><input id="model" placeholder="VERTEX"></div></div>
-<div class="row"><div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div><div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div><div>
-<label>Dátum výroby</label>
-<input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR">
-</div><button id="addGear">Pridať výrobok</button></div>
+<div class="row"><div><label>Norma EN</label><input id="standard" placeholder="EN 361"></div><div><label>Sériové číslo</label><input id="serial" placeholder="Číslo"></div><div><label>Dátum výroby</label><input id="year" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD.MM.RRRR"></div><button id="addGear">Pridať výrobok</button><button id="importGear" class="secondary" type="button">Importovať zoznam Topilnytskyi (33)</button></div>
 <div class="tablewrap" id="gearList"></div>
 </section>
 <section id="inspections" class="card hidden">
@@ -88,14 +85,14 @@ return d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===da
 function toIsoDate(value){const [day,month,year]=value.split(".");return `${year}-${month}-${day}`;}
 async function run(q){let {data,error}=await q;if(error)throw error;return data;}
 async function load(){
- employees=await run(db.from("employees").select("*").order("name"));
- gear=await run(db.from("equipment").select("*").order("created_at"));
- inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
- drawEmployees();fillEmployees();drawGear();drawInspections();await loadSettings();
+employees=await run(db.from("employees").select("*").order("name"));
+gear=await run(db.from("equipment").select("*").order("created_at"));
+inspections=await run(db.from("inspections").select("*,employees(name)").order("inspection_date",{ascending:false}));
+drawEmployees();fillEmployees();drawGear();drawInspections();await loadSettings();
 }
 function fillEmployees(){let opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join("");$("gearEmployee").innerHTML=opts;$("inspEmployee").innerHTML=opts;}
 function drawEmployees(){$("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th></th></tr>"+employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.company)}</td><td><button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
-function drawGear(){ $("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th></th></tr>"+gear.map(g=>`<tr><td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td><td>${esc(g.manufacturer)}</td><td>${esc(g.model)}</td><td>${esc(g.standard)}</td><td>${esc(g.serial_number)}</td><td>${formatManufactureDate(g)}</td><td><button class="red" onclick="removeGear('${g.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
+function drawGear(){$("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th></th></tr>"+gear.map(g=>`<tr><td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td><td>${esc(g.manufacturer)}</td><td>${esc(g.model)}</td><td>${esc(g.standard)}</td><td>${esc(g.serial_number)}</td><td>${formatManufactureDate(g)}</td><td><button class="red" onclick="removeGear('${g.id}')">Zmazať</button></td></tr>`).join("")+"</table>";}
 function drawInspections(){$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+inspections.map(i=>`<tr><td>${esc(i.inspection_date)}</td><td>${esc(i.employees?.name)}</td><td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td></tr>`).join("")+"</table>";}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));$("detail").classList.add("hidden");});
 $("addEmp").onclick=async()=>{try{let name=$("empName").value.trim();if(!name)throw Error("Zadaj meno pracovníka.");await run(db.from("employees").insert({name,company:$("empCompany").value.trim()}));$("empName").value="";$("empCompany").value="";await load();say("Pracovník uložený.")}catch(e){say(e.message,true)}};
@@ -114,6 +111,60 @@ const iso=toIsoDate(date);
 await run(db.from("equipment").insert({employee_id:$("gearEmployee").value,manufacturer:$("maker").value.trim(),model:$("model").value.trim(),standard:$("standard").value.trim(),serial_number:$("serial").value.trim(),manufacture_year:Number(iso.slice(0,4)),manufacture_date:iso}));
 ["maker","model","standard","serial","year"].forEach(x=>$(x).value="");await load();say("Výrobok uložený.");
 }catch(e){say(e.message,true)}};
+
+$("importGear").onclick=async()=>{
+try{
+const employee=employees.find(e=>String(e.name||"").trim().toLowerCase()==="topilnytskyi");
+if(!employee)throw Error("Najprv pridaj pracovníka Topilnytskyi na karte Pracovníci.");
+const data=[
+["Petzl","EN12492","VERTEX","19E0191307857",2019],
+["Petzl","EN355","ASAP SORBER 20","25E0647022525",2025],
+["GILMONTE","EN1891","STATIK 10,5 15M","",2021],
+["Petzl","EN353-2","ASAP LOCK","19E0190421158",2019],
+["Petzl","EN362","ROLLCLIP ZTL","25H0688762016",2025],
+["Petzl","EN362","OK TL","25K0689261833",2025],
+["Petzl","EN362","OK TL","25J0688420011",2025],
+["Petzl","EN362","OK TL","25J0688419024",2025],
+["Petzl","EN362","OK TL","25J0688419454",2025],
+["Petzl","EN358, EN795, EN12841","GRILLON","21G0344401528",2021],
+["Petzl","EN355","ABSORBICA-Y 80","19F0198769585",2019],
+["SINGING ROCK","EN362","K3550","0386-1120",2020],
+["SINGING ROCK","EN362","K3550","0385-1120",2020],
+["Petzl","EN795B","ANNEAU 60CM","25G0666624352",2025],
+["Petzl","EN795B","ANNEAU 60CM","25G0666624395",2025],
+["Petzl","EN795B","ANNEAU 60CM","25G0666624354",2025],
+["Petzl","EN795B","ANNEAU 60CM","25G0666624398",2025],
+["Petzl","EN795B","ANNEAU 60CM","25G0666624353",2025],
+["ISC","EN353-2, EN358, EN12841-A","ROCKER","191137560004",2019],
+["SKYLOTEC","EN362","HMS TWIST","272221-1043",2018],
+["Petzl","EN362","OXAN TL","19105GX6311",2019],
+["Petzl","EN362","OXAN TL","19105GX3615",2019],
+["Petzl","EN362","OXAN TL","19105GX3616",2019],
+["Petzl","EN362","OXAN TL","19105GX6282",2019],
+["Petzl","EN362","OXAN TL","19105GX6364",2019],
+["EDELWEISS","EN362, EN12275","O3","14660119",2019],
+["EDELWEISS","EN362, EN12275","O3","17420118",2018],
+["EDELWEISS","EN362, EN12275","O3","01550119",2019],
+["EDELWEISS","EN362, EN12275","O3","09790119",2019],
+["MAILON RAPIDE FRANCE","EN362","MAILONA OVAL","E662543",2021],
+["MAILON RAPIDE FRANCE","EN362","MAILONA OVAL","E662243",2021],
+["SKYLOTEC","EN567, EN12841","H-064-R","0719-054",2019],
+["Petzl","EN361, EN358, EN813","ASTRO BOD FAST","23F0488760096",2023]
+];
+const existing=await run(db.from("equipment").select("serial_number").eq("employee_id",employee.id));
+const known=new Set(existing.map(x=>String(x.serial_number||"").trim()).filter(Boolean));
+const rows=data.filter(x=>!x[3]||!known.has(x[3])).map(x=>({
+employee_id:employee.id,manufacturer:x[0],standard:x[1],model:x[2],
+serial_number:x[3],manufacture_year:x[4],manufacture_date:null
+}));
+if(!rows.length){say("Všetkých 33 výrobkov už je v evidencii.");return;}
+if(!confirm(`Importovať ${rows.length} výrobkov pre Topilnytskyi? V pôvodnom zozname je uvedený iba rok výroby, preto presný dátum DD.MM.RRRR zostane prázdny.`))return;
+await run(db.from("equipment").insert(rows));
+await load();
+say(`Import dokončený. Pridaných výrobkov: ${rows.length}. Doplň presný dátum výroby podľa označenia výrobku.`);
+}catch(e){say(e.message,true)}
+};
+
 window.removeEmployee=async id=>{if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;try{await run(db.from("employees").delete().eq("id",id));await load();say("Pracovník zmazaný.")}catch(e){say(e.message,true)}};
 window.removeGear=async id=>{if(!confirm("Zmazať výrobok?"))return;try{await run(db.from("equipment").delete().eq("id",id));await load();say("Výrobok zmazaný.")}catch(e){say(e.message,true)}};
 $("createInspection").onclick=async()=>{try{if(!employees.length)throw Error("Najprv pridaj pracovníka.");let d=$("inspDate").value;if(!d)throw Error("Vyber dátum revízie.");let emp=$("inspEmployee").value;let i=await run(db.from("inspections").insert({employee_id:emp,inspection_date:d}).select().single());let rows=gear.filter(g=>g.employee_id===emp).map(g=>({inspection_id:i.id,equipment_id:g.id,result:"NEOVERENÉ",note:""}));if(rows.length)await run(db.from("inspection_items").insert(rows));await load();await openInspection(i.id)}catch(e){say(e.message,true)}};
