@@ -6,8 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OOPP – Revízie</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 :root{font-family:Arial,system-ui,sans-serif;color:#1c2935;background:#f3f6f8}
 *{box-sizing:border-box}
@@ -532,64 +531,75 @@ say("Výsledky uložené.");
 }catch(e){say(e.message,true)}
 };
 
-function buildInspectionPdf(){
+function displayDate(value){
+if(!value)return "";
+const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m)return `${m[3]}.${m[2]}.${m[1]}`;
+return String(value);
+}
+
+function buildInspectionHtml(){
 if(!active)throw Error("Najprv otvor revíziu.");
-if(!window.jspdf?.jsPDF)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
-
-const {jsPDF}=window.jspdf;
-const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
 const emp=employees.find(e=>String(e.id)===String(active.employee_id));
-const date=String(active.inspection_date||"");
-
-doc.setFont("helvetica","bold");
-doc.setFontSize(16);
-doc.text("PROTOKOL O ODBORNEJ REVIZII OOPP",14,16);
-
-doc.setFont("helvetica","normal");
-doc.setFontSize(10);
-
+const date=displayDate(active.inspection_date);
 const settings={
 name:$("sName").value||"",
 address:$("sAddress").value||"",
 ico:$("sIco").value||"",
 cert:$("sCert").value||"",
-valid:$("sValid").value||""
+valid:displayDate($("sValid").value)
 };
 
-doc.text(`Revízor: ${settings.name}`,14,25);
-doc.text(`Adresa: ${settings.address}`,14,31);
-doc.text(`IČO: ${settings.ico}    Osvedčenie: ${settings.cert}    Platnosť do: ${settings.valid}`,14,37);
+const rows=items.map(it=>{
+const result=it.result||"NEOVERENÉ";
+const cls=result==="VYHOVUJE"?"good":result==="NEVYHOVUJE"?"bad":"pending";
+return `<tr>
+<td>${esc(it.equipment?.manufacturer||"")}</td>
+<td>${esc(it.equipment?.model||"")}</td>
+<td>${esc(it.equipment?.standard||"")}</td>
+<td>${esc(it.equipment?.serial_number||"")}</td>
+<td><span class="${cls}">${esc(result)}</span></td>
+<td>${esc(it.note||"")}</td>
+</tr>`;
+}).join("");
 
-doc.setFont("helvetica","bold");
-doc.text(`Pracovník: ${emp?.name||active.employees?.name||""}`,14,47);
-doc.text(`Dátum revízie: ${date}`,14,53);
-
-const rows=items.map(it=>[
-it.equipment?.standard||"",
-`${it.equipment?.manufacturer||""} / ${it.equipment?.model||""}`,
-it.equipment?.serial_number||"",
-it.result||"NEOVERENÉ",
-it.note||""
-]);
-
-doc.autoTable({
-startY:59,
-head:[["Norma","Výrobca / typ","Sériové číslo","Výsledok","Poznámka"]],
-body:rows,
-styles:{font:"helvetica",fontSize:8,cellPadding:2,overflow:"linebreak"},
-headStyles:{fillColor:[23,51,77]},
-margin:{left:14,right:14}
-});
-
-const y=(doc.lastAutoTable?.finalY||65)+16;
-doc.setFont("helvetica","normal");
-doc.setFontSize(10);
-doc.text("Podpis revízora: ______________________________",14,y);
-doc.text("Miesto a dátum: ______________________________",180,y);
-doc.setFontSize(8);
-doc.text("Protokol bol vytvorený v systéme OOPP – Revízie.",14,doc.internal.pageSize.getHeight()-8);
-
-return doc;
+const html=document.createElement("div");
+html.className="pdf-document";
+html.innerHTML=`
+<style>
+.pdf-document{font-family:Arial,sans-serif;color:#172532;background:#fff;padding:12mm;width:277mm;font-size:10pt;line-height:1.35}
+.pdf-document h1{font-size:17pt;margin:0 0 7mm;color:#17334d}
+.pdf-document .meta{margin:2mm 0}
+.pdf-document .person{font-weight:bold;margin-top:6mm}
+.pdf-document table{width:100%;border-collapse:collapse;min-width:0;margin-top:7mm;font-size:9pt}
+.pdf-document th{background:#17334d;color:#fff;text-align:left;padding:3mm;border:1px solid #cbd5df}
+.pdf-document td{padding:2.5mm;border:1px solid #cbd5df;vertical-align:top;overflow-wrap:anywhere}
+.pdf-document .good{display:inline-block;background:#d9f2df;color:#14652b;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
+.pdf-document .bad{display:inline-block;background:#f8dada;color:#a11d1d;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
+.pdf-document .pending{display:inline-block;background:#edf0f2;color:#34495e;font-weight:bold;padding:1mm 2mm;border-radius:1mm}
+.pdf-document .signatures{display:flex;justify-content:space-between;margin-top:18mm}
+.pdf-document .footer{font-size:8pt;color:#657482;margin-top:12mm}
+</style>
+<h1>PROTOKOL O ODBORNEJ REVÍZII OOPP</h1>
+<div class="meta"><b>Revízor:</b> ${esc(settings.name)}</div>
+<div class="meta"><b>Adresa:</b> ${esc(settings.address)}</div>
+<div class="meta"><b>IČO:</b> ${esc(settings.ico)}</div>
+<div class="meta"><b>Osvedčenie:</b> ${esc(settings.cert)}</div>
+<div class="meta"><b>Platnosť osvedčenia do:</b> ${esc(settings.valid)}</div>
+<div class="person">Pracovník: ${esc(emp?.name||active.employees?.name||"")}</div>
+<div class="meta"><b>Dátum revízie:</b> ${esc(date)}</div>
+<table>
+<thead><tr>
+<th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th>
+</tr></thead>
+<tbody>${rows}</tbody>
+</table>
+<div class="signatures">
+<div>Podpis revízora: __________________________</div>
+<div>Miesto a dátum: __________________________</div>
+</div>
+<div class="footer">Protokol bol vytvorený v systéme OOPP – Revízie.</div>`;
+return html;
 }
 
 function pdfFileName(){
@@ -598,24 +608,45 @@ const safe=(emp?.name||"pracovnik").normalize("NFD").replace(/[\u0300-\u036f]/g,
 return `Protokol_revizie_${safe}_${active?.inspection_date||""}.pdf`;
 }
 
-$("viewPdf").onclick=()=>{
+async function makePdfBlob(){
+if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
+const element=buildInspectionHtml();
+const options={
+margin:0,
+filename:pdfFileName(),
+image:{type:"jpeg",quality:0.98},
+html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff"},
+jsPDF:{unit:"mm",format:"a4",orientation:"landscape"}
+};
+const worker=html2pdf().set(options).from(element).toPdf();
+const pdf=await worker.get("pdf");
+return pdf.output("blob");
+}
+
+$("viewPdf").onclick=async()=>{
 try{
-const blob=buildInspectionPdf().output("blob");
+const blob=await makePdfBlob();
 const url=URL.createObjectURL(blob);
 window.open(url,"_blank");
 setTimeout(()=>URL.revokeObjectURL(url),60000);
 }catch(e){say(e.message,true)}
 };
 
-$("downloadPdf").onclick=()=>{
+$("downloadPdf").onclick=async()=>{
 try{
-buildInspectionPdf().save(pdfFileName());
+const blob=await makePdfBlob();
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download=pdfFileName();
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),60000);
 }catch(e){say(e.message,true)}
 };
 
 $("sharePdf").onclick=async()=>{
 try{
-const blob=buildInspectionPdf().output("blob");
+const blob=await makePdfBlob();
 const file=new File([blob],pdfFileName(),{type:"application/pdf"});
 if(navigator.canShare&&navigator.canShare({files:[file]})){
 await navigator.share({files:[file],title:"Protokol revízie",text:"Protokol revízie OOPP"});
@@ -628,9 +659,7 @@ a.click();
 setTimeout(()=>URL.revokeObjectURL(url),60000);
 say("Zdieľanie súborov nie je v tomto prehliadači dostupné. PDF bolo stiahnuté.");
 }
-}catch(e){
-if(e.name!=="AbortError")say(e.message,true);
-}
+}catch(e){if(e.name!=="AbortError")say(e.message,true)}
 };
 
 async function loadSettings(){
