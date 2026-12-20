@@ -114,7 +114,7 @@ await run(db.from("equipment").insert({employee_id:$("gearEmployee").value,manuf
 
 $("importGear").onclick=async()=>{
 try{
-const employee=employees.find(e=>String(e.name||"").trim().toLowerCase()==="topilnytskyi");
+const employee=employees.find(e=>String(e.name||"").trim().toLowerCase().includes("topilnytskyi"));
 if(!employee)throw Error("Najprv pridaj pracovníka Topilnytskyi na karte Pracovníci.");
 const data=[
 ["Petzl","EN12492","VERTEX","19E0191307857",2019],
