@@ -56,7 +56,9 @@ main{margin:10px auto}
 .pdf-document .good{background:#d9f2df;color:#14652b;font-weight:bold;padding:1mm 2mm}
 .pdf-document .bad{background:#f8dada;color:#a11d1d;font-weight:bold;padding:1mm 2mm}
 .pdf-document .pending{background:#edf0f2;color:#34495e;font-weight:bold;padding:1mm 2mm}
-.pdf-document .signatures{display:flex;justify-content:space-between;margin-top:18mm}
+.pdf-document .signatures{display:flex;justify-content:space-between;align-items:flex-end;margin-top:18mm;gap:15mm}
+.pdf-document .signature-image{display:block;width:48mm;height:20mm;object-fit:contain;object-position:left bottom;margin-top:2mm}
+.pdf-document .signature-block{min-width:75mm}
 .pdf-document .footer{font-size:8pt;color:#657482;margin-top:12mm}
 </style>
 </head>
@@ -183,6 +185,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 
 const CERTIFICATE_VALID_UNTIL="2027-06-17";
+const SIGNATURE_URL="./podpis.png";
 
 let employees=[];
 let gear=[];
@@ -593,7 +596,14 @@ db.from("inspection_items")
 
 $("detailTitle").textContent="Protokol – "+(active.employees?.name||"");
 $("detailMeta").innerHTML=
-`Dátum revízie: <input id="detailInspectionDate" type="date" value="${esc(active.inspection_date)}" style="max-width:190px">`;
+`<div class="row">
+<div>Dátum revízie:
+<input id="detailInspectionDate" type="date" value="${esc(active.inspection_date)}" style="max-width:190px">
+</div>
+<div>Miesto revízie:
+<input id="detailLocation" type="text" value="${esc(active.location||"")}" placeholder="Zadajte miesto revízie" style="max-width:320px">
+</div>
+</div>`;
 
 $("detailRows").innerHTML=
 `<table>
@@ -651,10 +661,12 @@ if(!active)throw Error("Najprv otvor revíziu.");
 const newDate=$("detailInspectionDate").value;
 if(!newDate)throw Error("Vyber dátum revízie.");
 
+const location=$("detailLocation").value.trim();
 const inspectionId=active.id;
 
 await run(db.from("inspections").update({
-inspection_date:newDate
+inspection_date:newDate,
+location
 }).eq("id",inspectionId));
 
 for(let n=0;n<items.length;n++){
@@ -666,6 +678,7 @@ note:document.querySelector(`[data-n="${n}"]`).value
 
 await load();
 active=inspections.find(i=>String(i.id)===String(inspectionId))||active;
+active.location=location;
 
 say("Zmeny revízie boli uložené.");
 }catch(e){say(e.message,true)}
@@ -676,6 +689,7 @@ if(!active)throw Error("Najprv otvor revíziu.");
 
 const emp=employees.find(e=>String(e.id)===String(active.employee_id));
 const date=displayDate($("detailInspectionDate")?.value||active.inspection_date);
+const location=$("detailLocation")?.value.trim()||active.location||"";
 
 const settings={
 name:$("sName").value||"Roman TOPILNYTSKYI",
@@ -714,6 +728,7 @@ html.innerHTML=`
 
 <div class="person">Pracovník: ${esc(emp?.name||active.employees?.name||"")}</div>
 <div class="meta"><b>Dátum revízie:</b> ${esc(date)}</div>
+<div class="meta"><b>Miesto revízie:</b> ${esc(location)}</div>
 
 <table>
 <thead>
@@ -730,8 +745,17 @@ html.innerHTML=`
 </table>
 
 <div class="signatures">
-<div>Podpis revízora: __________________________</div>
-<div>Miesto a dátum: __________________________</div>
+<div class="signature-block">
+<b>Podpis revízora:</b>
+<br>
+<img class="signature-image" src="${SIGNATURE_URL}" alt="Podpis revízora">
+<div>Roman TOPILNYTSKYI</div>
+</div>
+<div class="signature-block">
+<b>Miesto a dátum:</b>
+<br>
+${esc(location)}${location?", ":""}${esc(date)}
+</div>
 </div>
 
 <div class="footer">Protokol bol vytvorený v systéme OOPP – Revízie.</div>
@@ -754,6 +778,18 @@ async function makePdfBlob(){
 if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
 
 const element=buildInspectionHtml();
+
+const signature=element.querySelector(".signature-image");
+if(signature){
+await new Promise((resolve,reject)=>{
+signature.onload=resolve;
+signature.onerror=()=>reject(Error("Nepodarilo sa načítať podpis. Skontroluj, či je súbor podpis.png v koreňovom priečinku GitHubu."));
+if(signature.complete){
+if(signature.naturalWidth>0)resolve();
+else signature.src=SIGNATURE_URL+"?v="+Date.now();
+}
+});
+}
 
 const options={
 margin:0,
