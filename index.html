@@ -13,6 +13,8 @@
 :root{font-family:Arial,system-ui,sans-serif;color:#1c2935;background:#f3f6f8}
 *{box-sizing:border-box}
 body{margin:0}
+.site-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.site-logo{width:48px;height:48px;object-fit:contain;flex-shrink:0}
 header{background:#17334d;color:#fff;padding:16px max(16px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:21px;margin:0}
 main{max-width:1120px;margin:20px auto;padding:0 14px}
@@ -45,6 +47,7 @@ th{background:#f4f7f9}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:650px){
 header{padding:14px}
+.site-logo{width:42px;height:42px}
 main{margin:10px auto}
 .card{padding:13px}
 .two{grid-template-columns:1fr}
@@ -76,7 +79,7 @@ th,td{padding:5px}
 <body>
 
 <header>
-<h1>OOPP – Revízie</h1>
+<div class="site-brand"><img class="site-logo" src="logo.png" alt="TOPILNYTSKYI"><h1>OOPP – Revízie</h1></div>
 <button id="logout" class="secondary hidden">Odhlásit se</button>
 </header>
 
