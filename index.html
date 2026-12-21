@@ -31,6 +31,12 @@ button.red{background:#a43b3b}
 #app{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;align-items:start}
 #app>.tabs{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;position:sticky;top:12px}
 #app>.card,#app>section{grid-column:2;min-width:0;margin:0 0 12px}
+.nav-toggle{width:100%;text-align:center;padding:10px 8px;background:#dce6ec;color:#17334d;font-size:18px}
+#app.nav-collapsed{grid-template-columns:44px minmax(0,1fr)}
+#app.nav-collapsed>.tabs{gap:0}
+#app.nav-collapsed .tabs button[data-tab]{display:none}
+#app.nav-collapsed .nav-toggle{padding:10px 4px}
+#app.nav-collapsed>.card,#app.nav-collapsed>section{grid-column:2}
 .tabs button{width:100%;text-align:left;background:#e4ebf0;color:#17334d;padding:12px 13px}
 .tabs button.active{background:#176b78;color:white}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
@@ -59,6 +65,7 @@ th{background:#f4f7f9}
 .tablewrap table td .actions button{flex:1;min-width:0;padding:9px 7px;font-size:12px}
 .tablewrap table td input,.tablewrap table td select{min-width:0;width:100%;font-size:14px;padding:9px 6px}
 #app{grid-template-columns:112px minmax(0,1fr);gap:8px}
+#app.nav-collapsed{grid-template-columns:38px minmax(0,1fr);gap:6px}
 #app>.tabs{gap:6px}
 .tabs button{padding:10px 8px;font-size:13px;overflow-wrap:anywhere}
 header{padding:8px 14px}
@@ -112,6 +119,7 @@ th,td{padding:5px}
 <section id="app" class="hidden">
 
 <div class="tabs no-print">
+<button id="toggleNav" class="secondary nav-toggle" type="button" aria-expanded="true" aria-label="Skryť navigáciu" title="Skryť navigáciu">☰</button>
 <button class="active" data-tab="employees">Pracovníci</button>
 <button data-tab="equipment">Výstroj</button>
 <button data-tab="inspections">Revízie</button>
@@ -426,6 +434,13 @@ document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x
 ["employees","equipment","inspections","settings"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab));
 $("detail").classList.add("hidden");
 });
+
+$("toggleNav").onclick=()=>{
+const collapsed=$("app").classList.toggle("nav-collapsed");
+$("toggleNav").setAttribute("aria-expanded",String(!collapsed));
+$("toggleNav").setAttribute("aria-label",collapsed?"Zobraziť navigáciu":"Skryť navigáciu");
+$("toggleNav").title=collapsed?"Zobraziť navigáciu":"Skryť navigáciu";
+};
 
 window.editEmployee=id=>{
 const e=employees.find(x=>String(x.id)===String(id));
