@@ -501,8 +501,17 @@ say("Výrobok uložený.");
 };
 
 window.removeEmployee=async id=>{
-if(!confirm("Zmazať pracovníka a jeho výstroj?"))return;
+if(!confirm("Zmazať pracovníka?"))return;
 try{
+const [gearCheck,inspectionCheck]=await Promise.all([
+db.from("equipment").select("id",{count:"exact",head:true}).eq("employee_id",id),
+db.from("inspections").select("id",{count:"exact",head:true}).eq("employee_id",id)
+]);
+if(gearCheck.error)throw gearCheck.error;
+if(inspectionCheck.error)throw inspectionCheck.error;
+if((gearCheck.count||0)>0||(inspectionCheck.count||0)>0){
+throw Error("Pracovníka nemožno zmazať: má priradenú výstroj alebo históriu revízií. Zachovaj tieto záznamy v archíve.");
+}
 await run(db.from("employees").delete().eq("id",id));
 await load();
 say("Pracovník zmazaný.");
@@ -512,6 +521,11 @@ say("Pracovník zmazaný.");
 window.removeGear=async id=>{
 if(!confirm("Zmazať výrobok?"))return;
 try{
+const check=await db.from("inspection_items").select("id",{count:"exact",head:true}).eq("equipment_id",id);
+if(check.error)throw check.error;
+if((check.count||0)>0){
+throw Error("Výrobok je súčasťou histórie revízií a nemožno ho zmazať. Zachovaj ho v archíve.");
+}
 await run(db.from("equipment").delete().eq("id",id));
 await load();
 say("Výrobok zmazaný.");
