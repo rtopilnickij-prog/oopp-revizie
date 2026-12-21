@@ -1095,7 +1095,7 @@ ${esc(active.location||"")}
 <div class="signature-block">
 <div class="signature-caption">Podpis revízora <span class="en-label">Inspector's signature</span></div>
 <img class="signature-image"
-src="${signatureData||signatureUrl}"
+src="${signatureUrl}"
 alt="Podpis revízora">
 </div>
 <div class="signature-block">
@@ -1148,14 +1148,21 @@ const logo=element.querySelector(".pdf-logo");
 const signature=element.querySelector(".signature-image");
 
 for(const image of [logo,signature]){
-if(image&&!image.complete){
-await new Promise(resolve=>{
+if(!image)continue;
+try{
+if(typeof image.decode==="function"){
+await image.decode();
+}else if(!image.complete){
+await new Promise((resolve,reject)=>{
 image.onload=resolve;
-image.onerror=resolve;
+image.onerror=()=>reject(new Error("Obrázok sa nenačítal."));
 });
 }
-if(image&&image.complete&&image.naturalWidth===0){
-throw Error("Obrázok sa nenačítal. Skontroluj, či logo.png a podpis.png sú v koreňovom priečinku GitHub repozitára.");
+}catch(e){
+throw Error("Nepodarilo sa načítať obrázok "+(image===signature?"podpis.png":"logo.png")+". Skontroluj súbor v GitHub repozitári.");
+}
+if(!image.naturalWidth||!image.naturalHeight){
+throw Error("Obrázok "+(image===signature?"podpis.png":"logo.png")+" nemá platný obsah.");
 }
 }
 
