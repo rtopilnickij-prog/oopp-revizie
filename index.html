@@ -28,8 +28,10 @@ button.secondary{background:#e8eef3;color:#17334d}
 button.red{background:#a43b3b}
 .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 .row>*{flex:1;min-width:145px}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
-.tabs button{background:#e4ebf0;color:#17334d}
+#app{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;align-items:start}
+#app>.tabs{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;position:sticky;top:12px}
+#app>.card,#app>section{grid-column:2;min-width:0;margin:0 0 12px}
+.tabs button{width:100%;text-align:left;background:#e4ebf0;color:#17334d;padding:12px 13px}
 .tabs button.active{background:#176b78;color:white}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:720px}
 th,td{text-align:left;padding:9px;border-bottom:1px solid #e6ebef;vertical-align:middle}
@@ -46,6 +48,9 @@ th{background:#f4f7f9}
 .actions button{padding:7px 9px;font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:650px){
+#app{grid-template-columns:112px minmax(0,1fr);gap:8px}
+#app>.tabs{gap:6px}
+.tabs button{padding:10px 8px;font-size:13px;overflow-wrap:anywhere}
 header{padding:8px 14px}
 .site-logo{width:76px;height:76px}
 main{margin:10px auto}
