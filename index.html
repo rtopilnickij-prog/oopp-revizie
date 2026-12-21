@@ -738,7 +738,7 @@ return `<tr>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
 <td class="${cls}">${esc(result)}</td>
-<td>${esc(it.note||"")}</td>
+<td class="note-cell">${esc(it.note||"")}</td>
 </tr>`;
 }).join("");
 
@@ -822,8 +822,8 @@ border-bottom:1px solid #e0e6eb;
 .pdf-document table{
 width:100%;
 max-width:100%;
-border-collapse:separate;
-border-spacing:0;
+border:1px solid #cbd5df;
+border-collapse:collapse;
 table-layout:fixed;
 font-size:7.3pt;
 margin:0;
@@ -840,36 +840,29 @@ color:#fff;
 text-align:left;
 vertical-align:middle;
 padding:2mm 1.5mm;
-border:0;
-border-left:1px solid #cbd5df;
-border-top:1px solid #cbd5df;
+border:1px solid #cbd5df;
 font-size:7.2pt;
 line-height:1.2;
 }
-.pdf-document thead th:last-child{border-right:1px solid #cbd5df}
-.pdf-document thead tr:first-child th{border-top:1px solid #cbd5df}
 .pdf-document th .en-label{
 color:#e1eaf1;
 font-size:6.5pt;
 }
 .pdf-document td{
 padding:1.6mm 1.5mm;
-border:0;
-border-left:1px solid #cbd5df;
-border-top:1px solid #cbd5df;
+border:1px solid #cbd5df;
 vertical-align:middle;
 white-space:normal;
 overflow-wrap:anywhere;
 word-wrap:break-word;
 word-break:break-word;
-min-width:0;
 }
 .pdf-document th:last-child,
 .pdf-document td:last-child{
 border-right:1px solid #cbd5df;
 }
-.pdf-document tbody tr:last-child td{
-border-bottom:1px solid #cbd5df;
+.pdf-document td:last-child{
+min-width:0;
 }
 .pdf-document th:nth-child(1){width:14%}
 .pdf-document th:nth-child(2){width:17%}
@@ -877,6 +870,7 @@ border-bottom:1px solid #cbd5df;
 .pdf-document th:nth-child(4){width:19%}
 .pdf-document th:nth-child(5){width:14%}
 .pdf-document th:nth-child(6){width:19%}
+.pdf-document .note-cell{white-space:normal;overflow-wrap:anywhere;word-wrap:break-word;word-break:break-word;line-height:1.3;}
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
