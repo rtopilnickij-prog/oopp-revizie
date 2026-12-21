@@ -1295,12 +1295,20 @@ const scale=Math.min(68/signatureImage.width,27/signatureImage.height);
 pdf.addImage(signatureImage.data,"JPEG",left,top+5,
 signatureImage.width*scale,signatureImage.height*scale,undefined,"FAST");
 const placeDate=[String(active.location||"").trim(),displayDate(active.inspection_date)].filter(Boolean).join(", ");
-pdf.setDrawColor(80,95,108);
-pdf.line(mid,top+34,right,top+34);
 pdf.setTextColor(23,51,77);
 pdf.setFont("helvetica","normal");
 pdf.setFontSize(10);
-if(placeDate)pdf.text(placeDate,mid,top+45,{maxWidth:right-mid});
+const locationText=String(active.location||"").trim();
+const dateText=displayDate(active.inspection_date);
+if(locationText){
+pdf.text("Miesto vykonania / Place of inspection:",mid,top+14,{maxWidth:right-mid});
+pdf.setFont("helvetica","bold");
+pdf.text(locationText,mid,top+25,{maxWidth:right-mid});
+}
+if(dateText){
+pdf.setFont("helvetica","normal");
+pdf.text("Dátum / Date: "+dateText,mid,top+36,{maxWidth:right-mid});
+}
 return pdf.output("blob");
 
 }finally{
