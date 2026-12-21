@@ -244,6 +244,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 let employees=[],gear=[],inspections=[],active=null,items=[];
 let signatureData="";
+let inspectorSignatureData="";
 let signatureHasInk=false;
 
 function say(t,bad=false){
@@ -554,7 +555,8 @@ let i=await run(db.from("inspections").insert({
 employee_id:emp,
 inspection_date:d,
 location:$("inspLocation").value.trim(),
-protocol_number:protocolNumber
+protocol_number:protocolNumber,
+signature_data:inspectorSignatureData||null
 }).select().single());
 
 let rows=employeeGear.map(g=>({
@@ -574,7 +576,7 @@ window.openInspection=async id=>{
 try{
 active=inspections.find(i=>String(i.id)===String(id));
 if(!active)throw Error("Revízia sa nenašla.");
-signatureData=active.signature_data||"";
+signatureData=active.signature_data||inspectorSignatureData||"";
 if(!signatureData){
 const legacySignature=localStorage.getItem(signatureStorageKey(active.id));
 if(legacySignature){
@@ -753,7 +755,10 @@ button.textContent="Ukladám...";
 try{
 await run(db.from("inspections").update({signature_data:newSignature}).eq("id",active.id));
 signatureData=newSignature;
+inspectorSignatureData=newSignature;
 active.signature_data=newSignature;
+const {data:{user}}=await db.auth.getUser();
+await run(db.from("inspector_settings").upsert({owner_id:user.id,signature_data:newSignature},{onConflict:"owner_id"}));
 localStorage.removeItem(signatureStorageKey(active.id));
 $("signatureModal").classList.add("hidden");
 say("Podpis bol uložený do databázy. Bude dostupný aj na druhom zariadení.");
@@ -1148,10 +1153,12 @@ const freshInspection=await run(db.from("inspections")
 if(freshInspection?.signature_data){
 signatureData=freshInspection.signature_data;
 active.signature_data=freshInspection.signature_data;
+}else if(inspectorSignatureData){
+signatureData=inspectorSignatureData;
 }
 if(freshInspection?.location!==undefined)active.location=freshInspection.location;
 if(!signatureData){
-throw Error("Podpis tejto revízie sa nenašiel v databáze. Otvor revíziu na notebooku a ulož podpis.");
+throw Error("Predvolený podpis revízora sa nenašiel. Ulož ho v nastaveniach revízora.");
 }
 
 // Decode and normalize the saved PNG before handing it to jsPDF.
@@ -1403,6 +1410,7 @@ async function loadSettings(){
 try{
 let s=await run(db.from("inspector_settings").select("*").maybeSingle());
 if(s){
+inspectorSignatureData=s.signature_data||"";
 $("sName").value=s.name||"";
 $("sAddress").value=s.address||"";
 $("sIco").value=s.ico||"";
@@ -1421,7 +1429,8 @@ name:$("sName").value.trim(),
 address:$("sAddress").value.trim(),
 ico:$("sIco").value.trim(),
 certificate:$("sCert").value.trim(),
-valid_until:$("sValid").value||null
+valid_until:$("sValid").value||null,
+signature_data:inspectorSignatureData||null
 };
 await run(db.from("inspector_settings").upsert(row,{onConflict:"owner_id"}));
 say("Údaje revízora uložené.");
