@@ -79,7 +79,7 @@ th,td{padding:5px}
 <body>
 
 <header>
-<div class="site-brand"><img class="site-logo" src="logo.png" alt="TOPILNYTSKYI"><h1>OOPP – Revízie</h1></div>
+<div class="site-brand"><img class="site-logo" src="logo.svg" alt="TOPILNYTSKYI"><h1>OOPP – Revízie</h1></div>
 <button id="logout" class="secondary hidden">Odhlásit se</button>
 </header>
 
@@ -784,7 +784,7 @@ valid:displayDate($("sValid").value)
 };
 
 const email="rtopilnytskyi@gmail.com";
-const logoUrl=new URL("logo.png",window.location.href).href;
+const logoUrl=new URL("logo.svg",window.location.href).href;
 const signatureUrl=new URL("podpis.png",window.location.href).href;
 
 const notAssessedCount=items.filter(it=>(it.result||"NEOVERENÉ")==="NEOVERENÉ").length;
@@ -1231,10 +1231,10 @@ image.onerror=()=>reject(new Error("Obrázok sa nenačítal."));
 });
 }
 }catch(e){
-throw Error("Nepodarilo sa načítať obrázok "+(image===signature?"podpis.png":"logo.png")+". Skontroluj súbor v GitHub repozitári.");
+throw Error("Nepodarilo sa načítať obrázok "+(image===signature?"podpis.png":"logo.svg")+". Skontroluj súbor v GitHub repozitári.");
 }
 if(!image.naturalWidth||!image.naturalHeight){
-throw Error("Obrázok "+(image===signature?"podpis.png":"logo.png")+" nemá platný obsah.");
+throw Error("Obrázok "+(image===signature?"podpis.png":"logo.svg")+" nemá platný obsah.");
 }
 }
 
