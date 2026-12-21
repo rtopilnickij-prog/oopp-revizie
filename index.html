@@ -227,6 +227,7 @@ th,td{padding:5px}
 </div>
 <div class="actions no-print">
 <button id="saveResults">Uložiť výsledky</button>
+<button id="lockProtocol" class="secondary" type="button">🔒 Uzamknúť</button>
 <button id="signProtocol" class="secondary">Upraviť podpis</button>
 <button id="viewPdf" class="secondary">Zobraziť PDF</button>
 <button id="downloadPdf" class="secondary">Stiahnuť PDF</button>
@@ -627,6 +628,33 @@ await openInspection(i.id);
 }catch(e){say(e.message,true)}
 };
 
+function applyInspectionLockState(){
+const locked=!!active?.is_locked;
+$("lockProtocol").textContent=locked?"🔓 Odomknúť":"🔒 Uzamknúť";
+$("lockProtocol").title=locked?"Odomknúť protokol na úpravy":"Uzamknúť protokol proti zmenám";
+$("saveResults").disabled=locked;
+$("signProtocol").disabled=locked;
+$("detailLocation").disabled=locked;
+$("detailRows").querySelectorAll("select,input").forEach(el=>{el.disabled=locked;});
+}
+$("lockProtocol").onclick=async()=>{
+if(!active)return;
+const locked=!!active.is_locked;
+if(locked&&!confirm("Odomknúť tento protokol na úpravy? Po dokončení bude potrebné ho znova uzamknúť."))return;
+if(!locked&&!confirm("Uzamknúť celý protokol? Výsledky, poznámky, miesto a podpis už nebude možné meniť, kým ho znova neodomkneš."))return;
+const button=$("lockProtocol");
+button.disabled=true;
+try{
+await run(db.from("inspections").update({is_locked:!locked}).eq("id",active.id));
+active.is_locked=!locked;
+const index=inspections.findIndex(i=>String(i.id)===String(active.id));
+if(index>=0)inspections[index].is_locked=active.is_locked;
+applyInspectionLockState();
+say(active.is_locked?"Protokol bol uzamknutý.":"Protokol bol odomknutý. Môžeš vykonať úpravy.");
+}catch(e){say("Stav protokolu sa nepodarilo zmeniť: "+e.message,true);}
+finally{button.disabled=false;}
+};
+
 window.openInspection=async id=>{
 try{
 active=inspections.find(i=>String(i.id)===String(id));
@@ -665,12 +693,14 @@ items.map((it,n)=>`<tr>
 </tr>`).join("")+"</table>";
 
 $("detail").classList.remove("hidden");
+applyInspectionLockState();
 $("detail").scrollIntoView({behavior:"smooth"});
 }catch(e){say(e.message,true)}
 };
 
 $("saveResults").onclick=async()=>{
 try{
+if(active?.is_locked)throw Error("Protokol je uzamknutý. Najprv ho odomkni.");
 for(let n=0;n<items.length;n++){
 const result=document.querySelector(`[data-r="${n}"]`).value;
 const note=document.querySelector(`[data-n="${n}"]`).value;
@@ -748,6 +778,7 @@ return {x:event.clientX-rect.left,y:event.clientY-rect.top};
 
 $("signProtocol").onclick=()=>{
 if(!active){say("Najprv otvor revíziu.",true);return;}
+if(active.is_locked){say("Protokol je uzamknutý. Najprv ho odomkni.",true);return;}
 $("signatureModal").classList.remove("hidden");
 requestAnimationFrame(setupSignatureCanvas);
 };
