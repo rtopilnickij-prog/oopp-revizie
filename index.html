@@ -790,6 +790,7 @@ font-family:Arial,sans-serif;
 color:#172532;
 background:#fff;
 width:190mm;
+max-width:190mm;
 padding:0;
 margin:0;
 font-size:7.5pt;
@@ -807,29 +808,29 @@ margin-top:.3mm;
 }
 .pdf-header{
 display:flex;
-align-items:stretch;
-gap:5mm;
+align-items:center;
+gap:4mm;
 width:100%;
-margin:0 0 4mm;
-padding:1mm 2mm 3mm;
+margin:0 0 3mm;
+padding:1mm 2mm 2mm;
 border-bottom:1px solid #d5dee6;
 break-inside:avoid;
 page-break-inside:avoid;
 }
 .pdf-logo{
-width:24mm;
-height:21mm;
+width:31mm;
+height:29mm;
 object-fit:contain;
 flex-shrink:0;
 }
 .reviewer-info{
 flex:1;
 min-width:0;
-font-size:7.2pt;
-line-height:1.28;
+font-size:6.4pt;
+line-height:1.2;
 text-align:left;
 }
-.reviewer-info div{margin:0 0 1.1mm}
+.reviewer-info div{margin:0 0 .75mm}
 .pdf-document h1{
 font-size:12pt;
 line-height:1.2;
@@ -1043,14 +1044,18 @@ if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj inter
 const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
-holder.style.position="fixed";
+holder.style.position="absolute";
 holder.style.left="0";
 holder.style.top="0";
-holder.style.width="170mm";
+holder.style.width="190mm";
 holder.style.background="#ffffff";
 holder.style.zIndex="-1";
 holder.style.opacity="1";
 holder.style.pointerEvents="none";
+holder.style.margin="0";
+holder.style.padding="0";
+element.style.position="static";
+element.style.transform="none";
 
 holder.appendChild(element);
 document.body.appendChild(holder);
