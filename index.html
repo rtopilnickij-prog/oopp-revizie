@@ -1229,10 +1229,21 @@ const printableWidth=pageWidth-margin*2;
 const printableHeight=pageHeight-margin*2;
 const pxPerMm=canvas.width/printableWidth;
 const pageSliceHeight=Math.max(1,Math.floor(printableHeight*pxPerMm));
+// Prefer page boundaries between table rows instead of cutting through a row.
+const elementRect=element.getBoundingClientRect();
+const rowBottoms=[...element.querySelectorAll("tr")].map(row=>{
+const rect=row.getBoundingClientRect();
+return Math.round((rect.bottom-elementRect.top)*1.6);
+}).filter(v=>v>0&&v<canvas.height).sort((a,b)=>a-b);
 let y=0;
 let pageIndex=0;
 while(y<canvas.height){
-const sliceHeight=Math.min(pageSliceHeight,canvas.height-y);
+let target=Math.min(pageSliceHeight,canvas.height-y);
+if(y+target<canvas.height){
+const candidates=rowBottoms.filter(v=>v>y+pageSliceHeight*0.45&&v<=y+pageSliceHeight);
+if(candidates.length)target=candidates[candidates.length-1]-y;
+}
+const sliceHeight=Math.max(1,Math.min(target,canvas.height-y));
 const slice=document.createElement("canvas");
 slice.width=canvas.width;
 slice.height=sliceHeight;
