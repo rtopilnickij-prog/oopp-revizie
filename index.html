@@ -124,7 +124,6 @@ th,td{padding:5px}
 <section id="equipment" class="card hidden">
 <h2>Výstroj</h2>
 <input id="gearId" type="hidden">
-
 <div class="row">
 <div>
 <label>Pracovník</label>
@@ -139,7 +138,6 @@ th,td{padding:5px}
 <input id="model" placeholder="VERTEX">
 </div>
 </div>
-
 <div class="row">
 <div>
 <label>Norma EN</label>
@@ -156,7 +154,6 @@ th,td{padding:5px}
 <button id="addGear">Pridať výrobok</button>
 <button id="cancelGearEdit" class="secondary hidden" type="button">Zrušiť úpravu</button>
 </div>
-
 <div class="tablewrap" id="gearList"></div>
 </section>
 
@@ -755,7 +752,7 @@ font-family:Arial,sans-serif;
 color:#172532;
 background:#fff;
 width:277mm;
-padding:1mm 2mm 0;
+padding:0;
 margin:0;
 font-size:8.5pt;
 line-height:1.3;
@@ -763,82 +760,98 @@ box-sizing:border-box;
 }
 .pdf-document *{box-sizing:border-box}
 .pdf-document .en-label{
+display:block;
 color:#526170;
-font-size:7.5pt;
+font-size:7.2pt;
 font-weight:normal;
 font-style:italic;
+margin-top:.3mm;
 }
 .pdf-header{
 display:flex;
 align-items:center;
 gap:8mm;
 width:100%;
-margin:0 0 5mm;
-padding:1mm 3mm 3mm;
+margin:0 0 4mm;
+padding:1mm 2mm 3mm;
 border-bottom:1px solid #d5dee6;
 break-inside:avoid;
 page-break-inside:avoid;
 }
 .pdf-logo{
-width:32mm;
+width:30mm;
 height:25mm;
 object-fit:contain;
 flex-shrink:0;
 }
 .reviewer-info{
 flex:1;
+min-width:0;
 font-size:8.2pt;
-line-height:1.5;
+line-height:1.35;
 text-align:left;
 }
-.reviewer-info div{
-margin-bottom:0.5mm;
-}
+.reviewer-info div{margin:0 0 1.1mm}
 .pdf-document h1{
-font-size:14pt;
+font-size:13.5pt;
+line-height:1.2;
 text-align:center;
 color:#17334d;
-margin:4mm 0 5mm;
+margin:4mm 0 4mm;
 padding:0 2mm;
-letter-spacing:.2px;
+letter-spacing:.15px;
+}
+.pdf-document h1 .en-label{
+font-size:10pt;
+margin-top:1mm;
 }
 .protocol-info{
-font-size:8.5pt;
-line-height:1.5;
-margin:0 3mm 4mm;
+font-size:8.2pt;
+line-height:1.35;
+margin:0 1mm 4mm;
 display:grid;
-grid-template-columns:1fr 1fr;
-column-gap:8mm;
-row-gap:1.5mm;
-padding:2mm 0;
+grid-template-columns:1.2fr 1fr 1fr;
+column-gap:5mm;
+row-gap:2mm;
+padding:2mm 1mm;
+border-top:1px solid #e0e6eb;
+border-bottom:1px solid #e0e6eb;
 }
+.protocol-info > div{min-width:0;overflow-wrap:anywhere}
+.protocol-info b{display:block;color:#17334d;margin-bottom:.5mm}
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
 table-layout:fixed;
-font-size:7.4pt;
-margin:0 1mm;
+font-size:7.3pt;
+margin:0;
 page-break-inside:auto;
 }
-.pdf-document thead{
-display:table-header-group;
-}
+.pdf-document thead{display:table-header-group}
 .pdf-document tr{
 break-inside:avoid;
 page-break-inside:avoid;
 }
 .pdf-document th{
 background:#17334d;
-color:white;
+color:#fff;
 text-align:left;
-padding:2mm 1.7mm;
+vertical-align:middle;
+padding:2mm 1.5mm;
 border:1px solid #cbd5df;
+font-size:7.2pt;
+line-height:1.2;
+}
+.pdf-document th .en-label{
+color:#e1eaf1;
+font-size:6.5pt;
 }
 .pdf-document td{
-padding:1.7mm 1.7mm;
+padding:1.6mm 1.5mm;
 border:1px solid #cbd5df;
 vertical-align:middle;
 overflow-wrap:anywhere;
+word-break:normal;
 }
 .pdf-document th:nth-child(1){width:14%}
 .pdf-document th:nth-child(2){width:17%}
@@ -854,13 +867,17 @@ display:flex;
 justify-content:space-between;
 align-items:flex-end;
 gap:12mm;
-margin-top:8mm;
-padding:4mm 3mm 0;
+margin-top:7mm;
+padding:4mm 2mm 1mm;
 border-top:1px solid #d5dee6;
-min-height:29mm;
-font-size:8.5pt;
+min-height:31mm;
+font-size:8.2pt;
 break-inside:avoid;
 page-break-inside:avoid;
+}
+.pdf-document .signature-block{
+width:48%;
+min-width:0;
 }
 .pdf-document .signature-image{
 display:block;
@@ -870,91 +887,84 @@ max-width:100%;
 object-fit:contain;
 object-position:left bottom;
 }
-.pdf-document .signature-line{
-width:48mm;
-height:20mm;
+.pdf-document .signature-caption{
+font-weight:bold;
+color:#17334d;
+margin-bottom:1mm;
+}
+.pdf-document .signature-value{
+padding-top:7mm;
 border-bottom:1px solid #172532;
+min-width:48mm;
+min-height:11mm;
 }
 .pdf-document .footer{
-font-size:7.5pt;
+font-size:7pt;
 color:#657482;
-margin-top:4mm;
-padding:0 3mm;
+margin-top:3mm;
+padding:0 2mm;
+text-align:center;
 }
 </style>
 
 <div class="pdf-header">
-
 <img class="pdf-logo"
 src="${esc(logoUrl)}"
 alt="Logo revízora">
-
 <div class="reviewer-info">
-
 <div><b>Revízor / Inspector:</b> ${esc(settings.name)}</div>
-
 <div><b>Adresa / Address:</b> ${esc(settings.address)}</div>
-
 <div><b>IČO / Company ID:</b> ${esc(settings.ico)}</div>
-
 <div><b>Osvedčenie / Certificate:</b> ${esc(settings.cert)}</div>
-
 <div><b>Platnosť osvedčenia do / Certificate valid until:</b> ${esc(settings.valid)}</div>
-
 <div><b>E-mail / Email:</b> ${email}</div>
-
 </div>
 </div>
 
-<h1>PROTOKOL O ODBORNEJ REVÍZII OOPP</h1>
+<h1>
+PROTOKOL O ODBORNEJ REVÍZII OOPP
+<span class="en-label">PROTOCOL OF PROFESSIONAL PPE INSPECTION</span>
+</h1>
 
 <div class="protocol-info">
-
 <div>
-<b>Pracovník:</b>
+<b>Pracovník <span class="en-label">Employee</span></b>
 ${esc(emp?.name||active.employees?.name||"")}
 </div>
-
 <div>
-<b>Dátum revízie:</b>
+<b>Dátum revízie <span class="en-label">Inspection date</span></b>
 ${esc(displayDate(active.inspection_date))}
 </div>
 <div>
-<b>Miesto revízie:</b>
+<b>Miesto revízie <span class="en-label">Inspection location</span></b>
 ${esc(active.location||"")}
 </div>
-
 </div>
 
 <table>
-
 <thead>
 <tr>
-<th>Výrobca</th>
-<th>Typ</th>
-<th>Norma</th>
-<th>Sériové číslo</th>
-<th>Výsledok</th>
-<th>Poznámka</th>
+<th>Výrobca<span class="en-label">Manufacturer</span></th>
+<th>Typ<span class="en-label">Type</span></th>
+<th>Norma<span class="en-label">Standard</span></th>
+<th>Sériové číslo<span class="en-label">Serial number</span></th>
+<th>Výsledok<span class="en-label">Result</span></th>
+<th>Poznámka<span class="en-label">Note</span></th>
 </tr>
 </thead>
-
-<tbody>
-${rows}
-</tbody>
-
+<tbody>${rows}</tbody>
 </table>
 
 <div class="signatures">
-<div>
-<div>Podpis revízora:</div>
+<div class="signature-block">
+<div class="signature-caption">Podpis revízora <span class="en-label">Inspector's signature</span></div>
 <img class="signature-image"
 src="${signatureData||signatureUrl}"
 alt="Podpis revízora">
 </div>
-<div>
-<div>Miesto a dátum:</div>
-<div style="padding-top:7mm;border-bottom:1px solid #172532;min-width:48mm">
+<div class="signature-block">
+<div class="signature-caption">Miesto a dátum <span class="en-label">Place and date</span></div>
+<div class="signature-value">
 ${esc(active.location||"")}${active.location?", ":""}${esc(displayDate(active.inspection_date))}
 </div>
 </div>
@@ -962,8 +972,8 @@ ${esc(active.location||"")}${active.location?", ":""}${esc(displayDate(active.in
 
 <div class="footer">
 Protokol bol vytvorený v systéme OOPP – Revízie.
+<span class="en-label">This report was generated by the OOPP – Inspections system.</span>
 </div>
-
 `;
 
 return html;
