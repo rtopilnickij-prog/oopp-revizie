@@ -32,6 +32,8 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #e6ebef;vertical-align
 th{background:#f4f7f9}
 .tablewrap{overflow-x:auto}
 .muted{color:#657482;font-size:13px}
+.note-input{color:#b00020!important;font-weight:600}
+.note-input::placeholder{color:#c77!important}
 .hidden{display:none!important}
 .msg{padding:10px;border-radius:8px;margin:10px 0}
 .err{background:#fdeaea;color:#922}
@@ -546,7 +548,7 @@ say("Старий підпис залишився лише в цьому бра�
 items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
 
 $("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
-$("detailMeta").textContent="Dátum revízie: "+displayDate(active.inspection_date);
+$("detailMeta").textContent="Dátum revízie / Inspection date: "+displayDate(active.inspection_date)+"  |  Dátum nasledujúcej revízie / Next inspection date: "+displayDate(addMonthsIsoDate(active.inspection_date,12));
 $("detailLocation").value=active.location||"";
 
 $("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
@@ -559,7 +561,7 @@ items.map((it,n)=>`<tr>
 <option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option>
 <option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option>
 </select></td>
-<td><input data-n="${n}" value="${esc(it.note)}"></td>
+<td><input class="note-input" data-n="${n}" value="${esc(it.note)}" placeholder="Poznámka"></td>
 </tr>`).join("")+"</table>";
 
 $("detail").classList.remove("hidden");
@@ -570,16 +572,18 @@ $("detail").scrollIntoView({behavior:"smooth"});
 $("saveResults").onclick=async()=>{
 try{
 for(let n=0;n<items.length;n++){
-await run(db.from("inspection_items").update({
-result:document.querySelector(`[data-r="${n}"]`).value,
-note:document.querySelector(`[data-n="${n}"]`).value
-}).eq("id",items[n].id));
+const result=document.querySelector(`[data-r="${n}"]`).value;
+const note=document.querySelector(`[data-n="${n}"]`).value;
+await run(db.from("inspection_items").update({result,note}).eq("id",items[n].id));
+items[n].result=result;
+items[n].note=note;
 }
 await run(db.from("inspections").update({
 location:$("detailLocation").value.trim()
 }).eq("id",active.id));
 active.location=$("detailLocation").value.trim();
-say("Výsledky a miesto revízie boli uložené.");
+$("detailMeta").textContent="Dátum revízie / Inspection date: "+displayDate(active.inspection_date)+"  |  Dátum nasledujúcej revízie / Next inspection date: "+displayDate(addMonthsIsoDate(active.inspection_date,12));
+say("Výsledky, poznámky a miesto revízie boli uložené.");
 }catch(e){say(e.message,true)}
 };
 
@@ -588,6 +592,19 @@ if(!value)return "";
 const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
 if(m)return `${m[3]}.${m[2]}.${m[1]}`;
 return String(value);
+}
+
+function addMonthsIsoDate(value,months=12){
+if(!value)return "";
+const m=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+if(!m)return "";
+const year=Number(m[1]), month=Number(m[2])-1, day=Number(m[3]);
+const targetMonth=month+months;
+const targetYear=year+Math.floor(targetMonth/12);
+const normalizedMonth=((targetMonth%12)+12)%12;
+const lastDay=new Date(Date.UTC(targetYear,normalizedMonth+1,0)).getUTCDate();
+const targetDay=Math.min(day,lastDay);
+return `${targetYear}-${String(normalizedMonth+1).padStart(2,"0")}-${String(targetDay).padStart(2,"0")}`;
 }
 
 function signatureStorageKey(id){
@@ -738,7 +755,7 @@ return `<tr>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
 <td class="${cls}">${esc(result)}</td>
-<td>${esc(it.note||"")}</td>
+<td class="note-text">${esc(it.note||"")}</td>
 </tr>`;
 }).join("");
 
@@ -862,6 +879,7 @@ word-break:normal;
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
+.pdf-document .note-text{color:#b00020;font-weight:600}
 .pdf-document .signatures{
 display:flex;
 justify-content:space-between;
@@ -934,6 +952,10 @@ ${esc(emp?.name||active.employees?.name||"")}
 <div>
 <b>Dátum revízie <span class="en-label">Inspection date</span></b>
 ${esc(displayDate(active.inspection_date))}
+<div style="margin-top:2mm">
+<b>Dátum nasledujúcej revízie <span class="en-label">Next inspection date</span></b>
+${esc(displayDate(addMonthsIsoDate(active.inspection_date,12)))}
+</div>
 </div>
 <div>
 <b>Miesto revízie <span class="en-label">Inspection location</span></b>
