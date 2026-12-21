@@ -1091,21 +1091,7 @@ ${esc(active.location||"")}
 </table>
 </div>
 
-<div class="html2pdf__page-break"></div>
-<div class="signatures">
-<div class="signature-block">
-<div class="signature-caption">Podpis revízora <span class="en-label">Inspector's signature</span></div>
-<img class="signature-image"
-src="${signatureData}"
-alt="Podpis revízora">
-</div>
-<div class="signature-block">
-<div class="signature-caption">Miesto a dátum <span class="en-label">Place and date</span></div>
-<div class="signature-value">
-${esc(active.location||"")}${active.location?", ":""}${esc(displayDate(active.inspection_date))}
-</div>
-</div>
-</div>
+
 
 `;
 
@@ -1194,12 +1180,39 @@ orientation:"portrait"
 },
 pagebreak:{
 mode:["css","legacy"],
-avoid:[".signatures"]
+avoid:["tr",".inspection-declaration"]
 }
 };
 
 const worker=html2pdf().set(options).from(element).toPdf();
 const pdf=await worker.get("pdf");
+
+// Add the signature area directly with jsPDF coordinates. It cannot be clipped
+// by html2canvas, regardless of the height of the inspection table.
+pdf.addPage("a4","portrait");
+const pw=pdf.internal.pageSize.getWidth();
+const ph=pdf.internal.pageSize.getHeight();
+const left=18, right=pw-18;
+const top=ph-82;
+pdf.setDrawColor(213,222,230);
+pdf.setLineWidth(0.35);
+pdf.line(left,top-12,right,top-12);
+pdf.setTextColor(23,51,77);
+pdf.setFont("helvetica","bold");
+pdf.setFontSize(11);
+pdf.text("Podpis revízora / Inspector signature",left,top);
+pdf.text("Miesto a dátum / Place and date",pw/2+8,top);
+if(signatureData){
+const props=pdf.getImageProperties(signatureData);
+const scale=Math.min(68/props.width,27/props.height);
+pdf.addImage(signatureData,"PNG",left,top+5,props.width*scale,props.height*scale,undefined,"FAST");
+}
+pdf.setDrawColor(80,95,108);
+pdf.line(pw/2+8,top+34,right,top+34);
+pdf.setFont("helvetica","normal");
+pdf.setFontSize(10);
+const placeDate=[active.location||"",displayDate(active.inspection_date)].filter(Boolean).join(", ");
+pdf.text(pdf.splitTextToSize(placeDate,right-(pw/2+8)),pw/2+8,top+42);
 return pdf.output("blob");
 
 }finally{
