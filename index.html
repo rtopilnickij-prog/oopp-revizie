@@ -366,9 +366,11 @@ function drawInspections(){
 const f=selectedEmployee();
 const list=f==="all"?inspections:inspections.filter(i=>String(i.employee_id)===String(f));
 
-$("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+
+$("inspectionList").innerHTML="<table><tr><th>Číslo protokolu</th><th>Dátum revízie</th><th>Nasledujúca revízia</th><th>Pracovník</th><th></th></tr>"+
 list.map(i=>`<tr>
+<td>${esc(i.protocol_number||"—")}</td>
 <td>${esc(displayDate(i.inspection_date))}</td>
+<td>${esc(displayDate(addMonthsIsoDate(i.inspection_date,12)))}</td>
 <td>${esc(i.employees?.name)}</td>
 <td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td>
 </tr>`).join("")+"</table>";
@@ -585,7 +587,7 @@ say("Старий підпис залишився лише в цьому бра�
 }
 items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
 
-$("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
+$("detailTitle").textContent="Protokol "+(active?.protocol_number||"bez čísla")+" – "+(active?.employees?.name||"");
 $("detailMeta").textContent="Dátum revízie / Inspection date: "+displayDate(active.inspection_date)+"  |  Dátum nasledujúcej revízie / Next inspection date: "+displayDate(addMonthsIsoDate(active.inspection_date,12));
 $("detailLocation").value=active.location||"";
 
