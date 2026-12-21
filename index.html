@@ -32,8 +32,6 @@ th,td{text-align:left;padding:9px;border-bottom:1px solid #e6ebef;vertical-align
 th{background:#f4f7f9}
 .tablewrap{overflow-x:auto}
 .muted{color:#657482;font-size:13px}
-.note-input{color:#b00020!important;font-weight:600}
-.note-input::placeholder{color:#c77!important}
 .hidden{display:none!important}
 .msg{padding:10px;border-radius:8px;margin:10px 0}
 .err{background:#fdeaea;color:#922}
@@ -274,24 +272,6 @@ const [day,month,year]=value.split(".");
 return `${year}-${month}-${day}`;
 }
 
-function protocolDatePart(isoDate){
-const [year,month,day]=String(isoDate||"").slice(0,10).split("-");
-if(!year||!month||!day)throw Error("Neplatný dátum revízie.");
-return `${day}${month}${year.slice(-2)}`;
-}
-
-async function nextProtocolNumber(isoDate){
-const records=await run(db.from("inspections").select("protocol_number").not("protocol_number","is",null));
-let max=0;
-for(const record of records||[]){
-const match=String(record.protocol_number||"").match(/-(\\d{4})$/);
-if(match)max=Math.max(max,Number(match[1]));
-}
-const next=max+1;
-if(next>9999)throw Error("Bol dosiahnutý maximálny počet protokolov 9999.");
-return `OOPP-${protocolDatePart(isoDate)}-${String(next).padStart(4,"0")}`;
-}
-
 async function run(q){
 let {data,error}=await q;
 if(error)throw error;
@@ -525,13 +505,11 @@ if(!employees.length)throw Error("Najprv pridaj pracovníka.");
 let d=$("inspDate").value;
 if(!d)throw Error("Vyber dátum revízie.");
 let emp=$("inspEmployee").value;
-let protocolNumber=await nextProtocolNumber(d);
 
 let i=await run(db.from("inspections").insert({
 employee_id:emp,
 inspection_date:d,
-location:$("inspLocation").value.trim(),
-protocol_number:protocolNumber
+location:$("inspLocation").value.trim()
 }).select().single());
 
 let rows=gear.filter(g=>g.employee_id===emp).map(g=>({
@@ -568,7 +546,7 @@ say("Старий підпис залишився лише в цьому бра�
 items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
 
 $("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
-$("detailMeta").textContent="Dátum revízie / Inspection date: "+displayDate(active.inspection_date)+"  |  Dátum nasledujúcej revízie / Next inspection date: "+displayDate(addMonthsIsoDate(active.inspection_date,12));
+$("detailMeta").textContent="Dátum revízie: "+displayDate(active.inspection_date);
 $("detailLocation").value=active.location||"";
 
 $("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
@@ -581,7 +559,7 @@ items.map((it,n)=>`<tr>
 <option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option>
 <option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option>
 </select></td>
-<td><input class="note-input" data-n="${n}" value="${esc(it.note)}" placeholder="Poznámka"></td>
+<td><input data-n="${n}" value="${esc(it.note)}"></td>
 </tr>`).join("")+"</table>";
 
 $("detail").classList.remove("hidden");
@@ -592,18 +570,16 @@ $("detail").scrollIntoView({behavior:"smooth"});
 $("saveResults").onclick=async()=>{
 try{
 for(let n=0;n<items.length;n++){
-const result=document.querySelector(`[data-r="${n}"]`).value;
-const note=document.querySelector(`[data-n="${n}"]`).value;
-await run(db.from("inspection_items").update({result,note}).eq("id",items[n].id));
-items[n].result=result;
-items[n].note=note;
+await run(db.from("inspection_items").update({
+result:document.querySelector(`[data-r="${n}"]`).value,
+note:document.querySelector(`[data-n="${n}"]`).value
+}).eq("id",items[n].id));
 }
 await run(db.from("inspections").update({
 location:$("detailLocation").value.trim()
 }).eq("id",active.id));
 active.location=$("detailLocation").value.trim();
-$("detailMeta").textContent="Dátum revízie / Inspection date: "+displayDate(active.inspection_date)+"  |  Dátum nasledujúcej revízie / Next inspection date: "+displayDate(addMonthsIsoDate(active.inspection_date,12));
-say("Výsledky, poznámky a miesto revízie boli uložené.");
+say("Výsledky a miesto revízie boli uložené.");
 }catch(e){say(e.message,true)}
 };
 
@@ -612,19 +588,6 @@ if(!value)return "";
 const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
 if(m)return `${m[3]}.${m[2]}.${m[1]}`;
 return String(value);
-}
-
-function addMonthsIsoDate(value,months=12){
-if(!value)return "";
-const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-if(!m)return "";
-const year=Number(m[1]), month=Number(m[2])-1, day=Number(m[3]);
-const targetMonth=month+months;
-const targetYear=year+Math.floor(targetMonth/12);
-const normalizedMonth=((targetMonth%12)+12)%12;
-const lastDay=new Date(Date.UTC(targetYear,normalizedMonth+1,0)).getUTCDate();
-const targetDay=Math.min(day,lastDay);
-return `${targetYear}-${String(normalizedMonth+1).padStart(2,"0")}-${String(targetDay).padStart(2,"0")}`;
 }
 
 function signatureStorageKey(id){
@@ -774,9 +737,8 @@ return `<tr>
 <td>${esc(it.equipment?.model||"")}</td>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
-<td>${esc(it.equipment?formatManufactureDate(it.equipment):"")}</td>
-<td class="${cls}">${esc(result)}<span class="en-label status-en">${result==="VYHOVUJE"?"COMPLIANT":result==="NEVYHOVUJE"?"NON-COMPLIANT":"NOT ASSESSED"}</span></td>
-<td class="note-text"><div class="note-content">${esc(it.note||"")}</div></td>
+<td class="${cls}">${esc(result)}</td>
+<td>${esc(it.note||"")}</td>
 </tr>`;
 }).join("");
 
@@ -789,12 +751,11 @@ html.innerHTML=`
 font-family:Arial,sans-serif;
 color:#172532;
 background:#fff;
-width:178mm;
-max-width:178mm;
+width:277mm;
 padding:0;
 margin:0;
-font-size:7.2pt;
-line-height:1.28;
+font-size:8.5pt;
+line-height:1.3;
 box-sizing:border-box;
 }
 .pdf-document *{box-sizing:border-box}
@@ -809,34 +770,34 @@ margin-top:.3mm;
 .pdf-header{
 display:flex;
 align-items:center;
-gap:4mm;
+gap:8mm;
 width:100%;
-margin:0 0 3mm;
-padding:1mm 2mm 2mm;
+margin:0 0 4mm;
+padding:1mm 2mm 3mm;
 border-bottom:1px solid #d5dee6;
 break-inside:avoid;
 page-break-inside:avoid;
 }
 .pdf-logo{
-width:31mm;
-height:29mm;
+width:30mm;
+height:25mm;
 object-fit:contain;
 flex-shrink:0;
 }
 .reviewer-info{
 flex:1;
 min-width:0;
-font-size:6.4pt;
-line-height:1.2;
+font-size:8.2pt;
+line-height:1.35;
 text-align:left;
 }
-.reviewer-info div{margin:0 0 .75mm}
+.reviewer-info div{margin:0 0 1.1mm}
 .pdf-document h1{
-font-size:12pt;
+font-size:13.5pt;
 line-height:1.2;
 text-align:center;
 color:#17334d;
-margin:3mm 0 3mm;
+margin:4mm 0 4mm;
 padding:0 2mm;
 letter-spacing:.15px;
 }
@@ -845,26 +806,26 @@ font-size:10pt;
 margin-top:1mm;
 }
 .protocol-info{
-font-size:7pt;line-height:1.2;margin:0 1mm 2mm;
-display:grid;grid-template-columns:1.05fr 1.05fr 1.45fr 1fr;
-column-gap:2mm;align-items:start;padding:1.5mm 1mm;
-border-top:1px solid #e0e6eb;border-bottom:1px solid #e0e6eb;
+font-size:8.2pt;
+line-height:1.35;
+margin:0 1mm 4mm;
+display:grid;
+grid-template-columns:1.2fr 1fr 1fr;
+column-gap:5mm;
+row-gap:2mm;
+padding:2mm 1mm;
+border-top:1px solid #e0e6eb;
+border-bottom:1px solid #e0e6eb;
 }
 .protocol-info > div{min-width:0;overflow-wrap:anywhere}
 .protocol-info b{display:block;color:#17334d;margin-bottom:.5mm}
-.protocol-info .date-pair{display:flex;flex-wrap:wrap;gap:1mm 4mm;align-items:baseline}
-.protocol-info .date-pair span{white-space:nowrap}
-.pdf-document .inspection-declaration{
-font-size:6.8pt;line-height:1.25;margin:1mm 1mm 3mm;padding:2mm 2.5mm;overflow-wrap:anywhere;white-space:normal;
-background:#f5f8fa;border-left:2px solid #17334d;
-break-inside:avoid;page-break-inside:avoid;
-}
-.pdf-document .inspection-declaration .en-label{font-size:6.3pt;margin-top:1mm;overflow-wrap:anywhere;white-space:normal}
 .pdf-document table{
 width:100%;
-border-collapse:collapse;
+max-width:100%;
+border-collapse:separate;
+border-spacing:0;
 table-layout:fixed;
-font-size:6pt;
+font-size:7.3pt;
 margin:0;
 page-break-inside:auto;
 }
@@ -878,55 +839,47 @@ background:#17334d;
 color:#fff;
 text-align:left;
 vertical-align:middle;
-padding:1.1mm .8mm;
-border:1px solid #cbd5df;
-font-size:6pt;
-line-height:1.15;
+padding:2mm 1.5mm;
+border:0;
+border-left:1px solid #cbd5df;
+border-top:1px solid #cbd5df;
+font-size:7.2pt;
+line-height:1.2;
 }
+.pdf-document thead th:last-child{border-right:1px solid #cbd5df}
+.pdf-document thead tr:first-child th{border-top:1px solid #cbd5df}
 .pdf-document th .en-label{
 color:#e1eaf1;
 font-size:6.5pt;
 }
 .pdf-document td{
-padding:1mm .8mm;
-border:1px solid #cbd5df;
+padding:1.6mm 1.5mm;
+border:0;
+border-left:1px solid #cbd5df;
+border-top:1px solid #cbd5df;
 vertical-align:middle;
-height:auto;
-white-space:normal;
-overflow-wrap:anywhere;
-word-break:normal;
-}
-.pdf-document th:last-child,.pdf-document td:last-child{border-right:1px solid #cbd5df;}
-.pdf-document th:nth-child(1){width:11%}
-.pdf-document th:nth-child(2){width:13%}
-.pdf-document th:nth-child(3){width:13%}
-.pdf-document th:nth-child(4){width:15%}
-.pdf-document th:nth-child(5){width:12%}
-.pdf-document th:nth-child(6){width:12%}
-.pdf-document th:nth-child(7){width:24%}
-.pdf-document .good{color:#14652b;font-weight:bold}
-.pdf-document .bad{color:#a11d1d;font-weight:bold}
-.pdf-document .pending{color:#34495e;font-weight:bold}
-.pdf-document .status-en{color:inherit;font-size:6.2pt;line-height:1.1;margin-top:.4mm;font-style:italic}
-.pdf-document td.note-text{
-color:#b00020;font-weight:600;
-vertical-align:top;
-white-space:normal;
-height:auto;
-min-height:0;
-overflow:visible;
-}
-.pdf-document .note-content{
-display:block;
-width:100%;max-width:100%;
 white-space:normal;
 overflow-wrap:anywhere;
 word-wrap:break-word;
-word-break:normal;
-line-height:1.25;
-min-height:0;
-height:auto;
+word-break:break-word;
+min-width:0;
 }
+.pdf-document th:last-child,
+.pdf-document td:last-child{
+border-right:1px solid #cbd5df;
+}
+.pdf-document tbody tr:last-child td{
+border-bottom:1px solid #cbd5df;
+}
+.pdf-document th:nth-child(1){width:14%}
+.pdf-document th:nth-child(2){width:17%}
+.pdf-document th:nth-child(3){width:17%}
+.pdf-document th:nth-child(4){width:19%}
+.pdf-document th:nth-child(5){width:14%}
+.pdf-document th:nth-child(6){width:19%}
+.pdf-document .good{color:#14652b;font-weight:bold}
+.pdf-document .bad{color:#a11d1d;font-weight:bold}
+.pdf-document .pending{color:#34495e;font-weight:bold}
 .pdf-document .signatures{
 display:flex;
 justify-content:space-between;
@@ -979,10 +932,10 @@ alt="Logo revízora">
 <div class="reviewer-info">
 <div><b>Revízor / Inspector:</b> ${esc(settings.name)}</div>
 <div><b>Adresa / Address:</b> ${esc(settings.address)}</div>
+<div><b>IČO / Company ID:</b> ${esc(settings.ico)}</div>
 <div><b>Osvedčenie / Certificate:</b> ${esc(settings.cert)}</div>
 <div><b>Platnosť osvedčenia do / Certificate valid until:</b> ${esc(settings.valid)}</div>
 <div><b>E-mail / Email:</b> ${email}</div>
-<div><b>Telefón / Phone:</b> +420 601 552 549</div>
 </div>
 </div>
 
@@ -993,26 +946,17 @@ PROTOKOL O ODBORNEJ REVÍZII OOPP
 
 <div class="protocol-info">
 <div>
-<b>Číslo protokolu <span class="en-label">Protocol No.</span></b>
-${esc(active.protocol_number||"—")}
-</div>
-<div>
 <b>Pracovník <span class="en-label">Employee</span></b>
 ${esc(emp?.name||active.employees?.name||"")}
 </div>
-<div class="date-pair">
-<span><b>Dátum revízie <span class="en-label">Inspection date</span></b>${esc(displayDate(active.inspection_date))}</span>
-<span><b>Nasledujúca revízia <span class="en-label">Next inspection</span></b>${esc(displayDate(addMonthsIsoDate(active.inspection_date,12)))}</span>
+<div>
+<b>Dátum revízie <span class="en-label">Inspection date</span></b>
+${esc(displayDate(active.inspection_date))}
 </div>
 <div>
 <b>Miesto revízie <span class="en-label">Inspection location</span></b>
 ${esc(active.location||"")}
 </div>
-</div>
-
-<div class="inspection-declaration">
-<b>Výstroj uvedená v zozname so záverom „VYHOVUJE“ je v deň revízie BEZ ZJAVNÝCH ZÁVAD a je možné ju ďalej používať v súlade s návodom na použitie.</b>
-<span class="en-label">Equipment listed with the conclusion “COMPLIANT” has NO VISIBLE DEFECTS on the inspection date and may continue to be used in accordance with the instructions for use.</span>
 </div>
 
 <table>
@@ -1022,7 +966,6 @@ ${esc(active.location||"")}
 <th>Typ<span class="en-label">Type</span></th>
 <th>Norma<span class="en-label">Standard</span></th>
 <th>Sériové číslo<span class="en-label">Serial number</span></th>
-<th>Dátum výroby<span class="en-label">Manufacture date</span></th>
 <th>Výsledok<span class="en-label">Result</span></th>
 <th>Poznámka<span class="en-label">Note</span></th>
 </tr>
@@ -1045,6 +988,10 @@ ${esc(active.location||"")}${active.location?", ":""}${esc(displayDate(active.in
 </div>
 </div>
 
+<div class="footer">
+Protokol bol vytvorený v systéme OOPP – Revízie.
+<span class="en-label">This report was generated by the OOPP – Inspections system.</span>
+</div>
 `;
 
 return html;
@@ -1066,17 +1013,13 @@ const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
 holder.style.position="absolute";
-holder.style.left="0";
+holder.style.left="-10000px";
 holder.style.top="0";
-holder.style.width="184mm";
+holder.style.width="277mm";
 holder.style.background="#ffffff";
-holder.style.zIndex="-1";
+holder.style.zIndex="1";
 holder.style.opacity="1";
 holder.style.pointerEvents="none";
-holder.style.margin="0";
-holder.style.padding="0";
-element.style.position="static";
-element.style.transform="none";
 
 holder.appendChild(element);
 document.body.appendChild(holder);
@@ -1098,7 +1041,7 @@ throw Error("Obrázok sa nenačítal. Skontroluj, či logo.png a podpis.png sú 
 }
 
 const options={
-margin:[8,8,10,8],
+margin:[8,10,10,10],
 filename:pdfFileName(),
 image:{type:"jpeg",quality:0.98},
 html2canvas:{
@@ -1106,19 +1049,17 @@ scale:2,
 letterRendering:true,
 useCORS:true,
 backgroundColor:"#ffffff",
-windowWidth:794,
+windowWidth:1200,
 scrollY:0,
-scrollX:0,
-y:0,
-x:0
+y:0
 },
 jsPDF:{
 unit:"mm",
 format:"a4",
-orientation:"portrait"
+orientation:"landscape"
 },
 pagebreak:{
-mode:["legacy"],
+mode:["css","legacy"],
 avoid:["tr",".signatures"]
 }
 };
