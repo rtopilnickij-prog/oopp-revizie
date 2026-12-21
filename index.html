@@ -1131,16 +1131,36 @@ const signatureImage=await new Promise((resolve,reject)=>{
 const img=new Image();
 img.onload=()=>{
 try{
+const source=document.createElement("canvas");
+source.width=img.naturalWidth;
+source.height=img.naturalHeight;
+const sourceCtx=source.getContext("2d",{willReadFrequently:true});
+sourceCtx.drawImage(img,0,0);
+const pixels=sourceCtx.getImageData(0,0,source.width,source.height).data;
+let minX=source.width,minY=source.height,maxX=-1,maxY=-1;
+for(let y=0;y<source.height;y+=2){
+for(let x=0;x<source.width;x+=2){
+const k=(y*source.width+x)*4;
+const darkness=255-Math.min(pixels[k],pixels[k+1],pixels[k+2]);
+if(pixels[k+3]>24&&darkness>35){
+if(x<minX)minX=x;if(y<minY)minY=y;
+if(x>maxX)maxX=x;if(y>maxY)maxY=y;
+}
+}
+}
+if(maxX<minX||maxY<minY)throw new Error("Podpis uložený v databáze je prázdny.");
+const pad=Math.max(12,Math.round(Math.max(maxX-minX,maxY-minY)*0.10));
+minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);
+maxX=Math.min(source.width-1,maxX+pad);maxY=Math.min(source.height-1,maxY+pad);
+const cropWidth=maxX-minX+1,cropHeight=maxY-minY+1;
 const canvas=document.createElement("canvas");
-const maxWidth=1200,maxHeight=420;
-const ratio=Math.min(maxWidth/img.naturalWidth,maxHeight/img.naturalHeight,1);
-canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
-canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+const ratio=Math.min(1200/cropWidth,420/cropHeight,2);
+canvas.width=Math.max(1,Math.round(cropWidth*ratio));
+canvas.height=Math.max(1,Math.round(cropHeight*ratio));
 const ctx=canvas.getContext("2d");
-ctx.fillStyle="#ffffff";
-ctx.fillRect(0,0,canvas.width,canvas.height);
-ctx.drawImage(img,0,0,canvas.width,canvas.height);
-resolve({data:canvas.toDataURL("image/jpeg",0.94),width:canvas.width,height:canvas.height});
+ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.drawImage(source,minX,minY,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
+resolve({data:canvas.toDataURL("image/jpeg",0.96),width:canvas.width,height:canvas.height});
 }catch(e){reject(e);}
 };
 img.onerror=()=>reject(new Error("Nepodarilo sa načítať podpis z databázy."));
@@ -1212,7 +1232,7 @@ format:"a4",
 orientation:"portrait"
 },
 pagebreak:{
-mode:["css","legacy"],
+mode:["css"],
 avoid:["tr",".inspection-declaration"]
 }
 };
