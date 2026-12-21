@@ -1207,18 +1207,12 @@ holder.remove();
 }
 
 $("viewPdf").onclick=async()=>{
-let previewWindow=null;
 try{
-previewWindow=window.open("about:blank","_blank");
 const blob=await makePdfBlob();
 const url=URL.createObjectURL(blob);
-if(previewWindow){
-previewWindow.location.href=url;
-}else{
-window.location.href=url;
-}
+// iOS Safari: open the PDF in the current tab, not a temporary popup.
+window.location.assign(url);
 }catch(e){
-if(previewWindow)previewWindow.close();
 say(e.message,true);
 }
 };
