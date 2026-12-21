@@ -7,6 +7,8 @@
 <title>OOPP – Revízie</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{font-family:Arial,system-ui,sans-serif;color:#1c2935;background:#f3f6f8}
 *{box-sizing:border-box}
@@ -1108,7 +1110,7 @@ return `Protokol_revizie_${safe}_${active?.inspection_date||""}.pdf`;
 }
 
 async function makePdfBlob(){
-if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
+if(!window.html2canvas||!window.jspdf?.jsPDF)throw Error("Knižnice PDF sa nenačítali. Obnov stránku a skontroluj internetové pripojenie.");
 if(!active?.id)throw Error("Najprv otvor revíziu.");
 
 // Re-read the signature on the device that creates the PDF. This avoids using
