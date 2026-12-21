@@ -283,15 +283,12 @@ return `${day}${month}${year.slice(-2)}`;
 }
 
 async function nextProtocolNumber(isoDate){
-const records=await run(db.from("inspections").select("protocol_number").not("protocol_number","is",null));
-let max=0;
-for(const record of records||[]){
-const match=String(record.protocol_number||"").match(/-(\d{4})$/);
-if(match)max=Math.max(max,Number(match[1]));
+const {data,error}=await db.rpc("next_oopp_protocol_number",{p_date:isoDate});
+if(error)throw error;
+if(typeof data!=="string"||!/^OOPP-\d{6}-\d{4}$/.test(data)){
+throw Error("Nepodarilo sa bezpečne prideliť číslo protokolu.");
 }
-const next=max+1;
-if(next>9999)throw Error("Bol dosiahnutý maximálny počet protokolov 9999.");
-return `OOPP-${protocolDatePart(isoDate)}-${String(next).padStart(4,"0")}`;
+return data;
 }
 
 async function run(q){
@@ -1380,7 +1377,7 @@ $("sName").value=s.name||"";
 $("sAddress").value=s.address||"";
 $("sIco").value=s.ico||"";
 $("sCert").value=s.certificate||"";
-$("sValid").value=s.certificate==="POZ-334"?"2027-06-17":(s.valid_until||"");
+$("sValid").value=s.valid_until||"";
 }
 }catch(e){say("Údaje revízora: "+e.message,true)}
 }
