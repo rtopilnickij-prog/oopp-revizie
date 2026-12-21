@@ -274,6 +274,24 @@ const [day,month,year]=value.split(".");
 return `${year}-${month}-${day}`;
 }
 
+function protocolDatePart(isoDate){
+const [year,month,day]=String(isoDate||"").slice(0,10).split("-");
+if(!year||!month||!day)throw Error("Neplatný dátum revízie.");
+return `${day}${month}${year.slice(-2)}`;
+}
+
+async function nextProtocolNumber(isoDate){
+const records=await run(db.from("inspections").select("protocol_number").not("protocol_number","is",null));
+let max=0;
+for(const record of records||[]){
+const match=String(record.protocol_number||"").match(/-(\\d{4})$/);
+if(match)max=Math.max(max,Number(match[1]));
+}
+const next=max+1;
+if(next>9999)throw Error("Bol dosiahnutý maximálny počet protokolov 9999.");
+return `OOPP-${protocolDatePart(isoDate)}-${String(next).padStart(4,"0")}`;
+}
+
 async function run(q){
 let {data,error}=await q;
 if(error)throw error;
@@ -507,11 +525,13 @@ if(!employees.length)throw Error("Najprv pridaj pracovníka.");
 let d=$("inspDate").value;
 if(!d)throw Error("Vyber dátum revízie.");
 let emp=$("inspEmployee").value;
+let protocolNumber=await nextProtocolNumber(d);
 
 let i=await run(db.from("inspections").insert({
 employee_id:emp,
 inspection_date:d,
-location:$("inspLocation").value.trim()
+location:$("inspLocation").value.trim(),
+protocol_number:protocolNumber
 }).select().single());
 
 let rows=gear.filter(g=>g.employee_id===emp).map(g=>({
@@ -754,6 +774,7 @@ return `<tr>
 <td>${esc(it.equipment?.model||"")}</td>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
+<td>${esc(it.equipment?formatManufactureDate(it.equipment):"")}</td>
 <td class="${cls}">${esc(result)}<span class="en-label status-en">${result==="VYHOVUJE"?"COMPLIANT":result==="NEVYHOVUJE"?"NON-COMPLIANT":"NOT INSPECTED"}</span></td>
 <td class="note-text">${esc(it.note||"")}</td>
 </tr>`;
@@ -832,6 +853,12 @@ border-top:1px solid #e0e6eb;border-bottom:1px solid #e0e6eb;
 .protocol-info b{display:block;color:#17334d;margin-bottom:.5mm}
 .protocol-info .date-pair{display:flex;flex-wrap:wrap;gap:1mm 4mm;align-items:baseline}
 .protocol-info .date-pair span{white-space:nowrap}
+.pdf-document .inspection-declaration{
+font-size:7pt;line-height:1.25;margin:1mm 1mm 3mm;padding:2mm 2.5mm;
+background:#f5f8fa;border-left:2px solid #17334d;
+break-inside:avoid;page-break-inside:avoid;
+}
+.pdf-document .inspection-declaration .en-label{font-size:6.5pt;margin-top:1mm}
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
@@ -866,12 +893,13 @@ vertical-align:middle;
 overflow-wrap:anywhere;
 word-break:normal;
 }
-.pdf-document th:nth-child(1){width:14%}
-.pdf-document th:nth-child(2){width:17%}
-.pdf-document th:nth-child(3){width:17%}
-.pdf-document th:nth-child(4){width:19%}
-.pdf-document th:nth-child(5){width:14%}
-.pdf-document th:nth-child(6){width:19%}
+.pdf-document th:nth-child(1){width:12%}
+.pdf-document th:nth-child(2){width:15%}
+.pdf-document th:nth-child(3){width:15%}
+.pdf-document th:nth-child(4){width:17%}
+.pdf-document th:nth-child(5){width:13%}
+.pdf-document th:nth-child(6){width:14%}
+.pdf-document th:nth-child(7){width:14%}
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
@@ -929,7 +957,6 @@ alt="Logo revízora">
 <div class="reviewer-info">
 <div><b>Revízor / Inspector:</b> ${esc(settings.name)}</div>
 <div><b>Adresa / Address:</b> ${esc(settings.address)}</div>
-<div><b>IČO / Company ID:</b> ${esc(settings.ico)}</div>
 <div><b>Osvedčenie / Certificate:</b> ${esc(settings.cert)}</div>
 <div><b>Platnosť osvedčenia do / Certificate valid until:</b> ${esc(settings.valid)}</div>
 <div><b>E-mail / Email:</b> ${email}</div>
@@ -945,7 +972,7 @@ PROTOKOL O ODBORNEJ REVÍZII OOPP
 <div class="protocol-info">
 <div>
 <b>Číslo protokolu <span class="en-label">Protocol No.</span></b>
-${esc(`OOPP-${String(active.inspection_date||"").replace(/-/g,"")}-${String(active.id||"").replace(/-/g,"").slice(-6).toUpperCase()}`)}
+${esc(active.protocol_number||"—")}
 </div>
 <div>
 <b>Pracovník <span class="en-label">Employee</span></b>
@@ -961,6 +988,11 @@ ${esc(active.location||"")}
 </div>
 </div>
 
+<div class="inspection-declaration">
+<b>Výstroj uvedená v zozname so záverom „VYHOVUJE“ je v deň revízie BEZ ZJAVNÝCH ZÁVAD a je možné ju ďalej používať v súlade s návodom na použitie.</b>
+<span class="en-label">The equipment listed with the conclusion “COMPLIANT” has NO VISIBLE DEFECTS on the inspection date and may continue to be used in accordance with the instructions for use.</span>
+</div>
+
 <table>
 <thead>
 <tr>
@@ -968,6 +1000,7 @@ ${esc(active.location||"")}
 <th>Typ<span class="en-label">Type</span></th>
 <th>Norma<span class="en-label">Standard</span></th>
 <th>Sériové číslo<span class="en-label">Serial number</span></th>
+<th>Dátum výroby<span class="en-label">Manufacture date</span></th>
 <th>Výsledok<span class="en-label">Result</span></th>
 <th>Poznámka<span class="en-label">Note</span></th>
 </tr>
