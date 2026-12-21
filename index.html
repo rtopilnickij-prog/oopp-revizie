@@ -776,7 +776,7 @@ return `<tr>
 <td>${esc(it.equipment?.serial_number||"")}</td>
 <td>${esc(it.equipment?formatManufactureDate(it.equipment):"")}</td>
 <td class="${cls}">${esc(result)}<span class="en-label status-en">${result==="VYHOVUJE"?"COMPLIANT":result==="NEVYHOVUJE"?"NON-COMPLIANT":"NOT ASSESSED"}</span></td>
-<td class="note-text">${esc(it.note||"")}</td>
+<td class="note-text"><div class="note-content">${esc(it.note||"")}</div></td>
 </tr>`;
 }).join("");
 
@@ -888,12 +888,15 @@ color:#e1eaf1;
 font-size:6.5pt;
 }
 .pdf-document td{
-padding:.9mm .8mm;
+padding:1mm .8mm;
 border:1px solid #cbd5df;
 vertical-align:middle;
+height:auto;
+white-space:normal;
 overflow-wrap:anywhere;
 word-break:normal;
 }
+.pdf-document th:last-child,.pdf-document td:last-child{border-right:1px solid #cbd5df;}
 .pdf-document th:nth-child(1){width:11%}
 .pdf-document th:nth-child(2){width:13%}
 .pdf-document th:nth-child(3){width:13%}
@@ -905,9 +908,24 @@ word-break:normal;
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
 .pdf-document .status-en{color:inherit;font-size:6.2pt;line-height:1.1;margin-top:.4mm;font-style:italic}
-.pdf-document .note-text{
+.pdf-document td.note-text{
 color:#b00020;font-weight:600;
-white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+vertical-align:top;
+white-space:normal;
+height:auto;
+min-height:0;
+overflow:visible;
+}
+.pdf-document .note-content{
+display:block;
+width:100%;max-width:100%;
+white-space:normal;
+overflow-wrap:anywhere;
+word-wrap:break-word;
+word-break:normal;
+line-height:1.25;
+min-height:0;
+height:auto;
 }
 .pdf-document .signatures{
 display:flex;
