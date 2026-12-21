@@ -58,7 +58,6 @@ padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)
 overflow:hidden;background:#fff;touch-action:none}
 #signatureCanvas{display:block;width:100%;height:220px;touch-action:none}
 .signature-preview{max-width:230px;max-height:70px;object-fit:contain}
-
 @media print{
 header,.tabs,.no-print,#login,#msg{display:none!important}
 body{background:white}
@@ -219,18 +218,18 @@ th,td{padding:5px}
 </main>
 
 <div id="signatureModal" class="signature-modal hidden" role="dialog" aria-modal="true" aria-labelledby="signatureTitle">
-  <div class="signature-panel">
-    <h2 id="signatureTitle">Podpis revízora</h2>
-    <p class="muted">Podpíš sa prstom alebo myšou. Podpis sa uloží k tomuto protokolu v databáze.</p>
-    <div class="signature-canvas-wrap">
-      <canvas id="signatureCanvas"></canvas>
-    </div>
-    <div class="actions" style="margin-top:12px">
-      <button id="clearSignature" class="secondary" type="button">Vymazať</button>
-      <button id="cancelSignature" class="secondary" type="button">Zrušiť</button>
-      <button id="saveSignature" type="button">Uložiť podpis</button>
-    </div>
-  </div>
+<div class="signature-panel">
+<h2 id="signatureTitle">Podpis revízora</h2>
+<p class="muted">Podpíš sa prstom alebo myšou. Podpis sa uloží k tomuto protokolu v databáze.</p>
+<div class="signature-canvas-wrap">
+<canvas id="signatureCanvas"></canvas>
+</div>
+<div class="actions" style="margin-top:12px">
+<button id="clearSignature" class="secondary" type="button">Vymazať</button>
+<button id="cancelSignature" class="secondary" type="button">Zrušiť</button>
+<button id="saveSignature" type="button">Uložiť podpis</button>
+</div>
+</div>
 </div>
 
 <script>
@@ -535,17 +534,17 @@ active=inspections.find(i=>String(i.id)===String(id));
 if(!active)throw Error("Revízia sa nenašla.");
 signatureData=active.signature_data||"";
 if(!signatureData){
-  const legacySignature=localStorage.getItem(signatureStorageKey(active.id));
-  if(legacySignature){
-    try{
-      await run(db.from("inspections").update({signature_data:legacySignature}).eq("id",active.id));
-      signatureData=legacySignature;
-      active.signature_data=legacySignature;
-      localStorage.removeItem(signatureStorageKey(active.id));
-    }catch(e){
-      say("Старий підпис залишився лише в цьому браузері. Запусти SQL-оновлення таблиці inspections, щоб увімкнути синхронізацію.",true);
-    }
-  }
+const legacySignature=localStorage.getItem(signatureStorageKey(active.id));
+if(legacySignature){
+try{
+await run(db.from("inspections").update({signature_data:legacySignature}).eq("id",active.id));
+signatureData=legacySignature;
+active.signature_data=legacySignature;
+localStorage.removeItem(signatureStorageKey(active.id));
+}catch(e){
+say("Старий підпис залишився лише в цьому браузері. Запусти SQL-оновлення таблиці inspections, щоб увімкнути синхронізацію.",true);
+}
+}
 }
 items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
 
@@ -593,8 +592,6 @@ const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
 if(m)return `${m[3]}.${m[2]}.${m[1]}`;
 return String(value);
 }
-
-
 
 function signatureStorageKey(id){
 return "oopp_signature_"+String(id);
@@ -756,116 +753,111 @@ html.innerHTML=`
 .pdf-document{
 font-family:Arial,sans-serif;
 color:#172532;
-background:white;
+background:#fff;
 width:277mm;
-min-height:180mm;
-padding:0 1mm;
+padding:1mm 2mm 0;
 margin:0;
 font-size:8.5pt;
-line-height:1.25;
+line-height:1.3;
 box-sizing:border-box;
 }
 .pdf-document *{box-sizing:border-box}
-
+.pdf-document .en-label{
+color:#526170;
+font-size:7.5pt;
+font-weight:normal;
+font-style:italic;
+}
 .pdf-header{
 display:flex;
 align-items:center;
-gap:7mm;
+gap:8mm;
 width:100%;
 margin:0 0 5mm;
-padding:0 2mm 3mm;
+padding:1mm 3mm 3mm;
 border-bottom:1px solid #d5dee6;
 break-inside:avoid;
 page-break-inside:avoid;
 }
-
 .pdf-logo{
-width:34mm;
+width:32mm;
 height:25mm;
 object-fit:contain;
 flex-shrink:0;
 }
-
 .reviewer-info{
 flex:1;
-font-size:8.5pt;
-line-height:1.45;
+font-size:8.2pt;
+line-height:1.5;
+text-align:left;
 }
-
 .reviewer-info div{
 margin-bottom:0.5mm;
 }
-
 .pdf-document h1{
 font-size:14pt;
 text-align:center;
 color:#17334d;
-margin:4mm 0 4mm;
+margin:4mm 0 5mm;
+padding:0 2mm;
 letter-spacing:.2px;
 }
-
 .protocol-info{
 font-size:8.5pt;
 line-height:1.5;
-margin:0 2mm 3mm;
+margin:0 3mm 4mm;
 display:grid;
 grid-template-columns:1fr 1fr;
 column-gap:8mm;
-row-gap:1mm;
+row-gap:1.5mm;
+padding:2mm 0;
 }
-
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
 table-layout:fixed;
-font-size:7.2pt;
-margin:0;
+font-size:7.4pt;
+margin:0 1mm;
 page-break-inside:auto;
 }
-
 .pdf-document thead{
 display:table-header-group;
 }
-
 .pdf-document tr{
 break-inside:avoid;
 page-break-inside:avoid;
 }
-
 .pdf-document th{
 background:#17334d;
 color:white;
 text-align:left;
-padding:1.8mm 1.5mm;
+padding:2mm 1.7mm;
 border:1px solid #cbd5df;
 }
-
 .pdf-document td{
-padding:1.5mm 1.5mm;
+padding:1.7mm 1.7mm;
 border:1px solid #cbd5df;
 vertical-align:middle;
 overflow-wrap:anywhere;
 }
-
-.pdf-document th:nth-child(1){width:13%}
+.pdf-document th:nth-child(1){width:14%}
 .pdf-document th:nth-child(2){width:17%}
-.pdf-document th:nth-child(3){width:18%}
-.pdf-document th:nth-child(4){width:20%}
+.pdf-document th:nth-child(3){width:17%}
+.pdf-document th:nth-child(4){width:19%}
 .pdf-document th:nth-child(5){width:14%}
-.pdf-document th:nth-child(6){width:18%}
-
+.pdf-document th:nth-child(6){width:19%}
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
-
 .pdf-document .signatures{
 display:flex;
 justify-content:space-between;
 align-items:flex-end;
 gap:12mm;
-margin-top:7mm;
-padding-top:3mm;
+margin-top:8mm;
+padding:4mm 3mm 0;
 border-top:1px solid #d5dee6;
+min-height:29mm;
 font-size:8.5pt;
 break-inside:avoid;
 page-break-inside:avoid;
@@ -874,6 +866,7 @@ page-break-inside:avoid;
 display:block;
 width:48mm;
 height:20mm;
+max-width:100%;
 object-fit:contain;
 object-position:left bottom;
 }
@@ -882,11 +875,11 @@ width:48mm;
 height:20mm;
 border-bottom:1px solid #172532;
 }
-
 .pdf-document .footer{
 font-size:7.5pt;
 color:#657482;
 margin-top:4mm;
+padding:0 3mm;
 }
 </style>
 
@@ -898,17 +891,17 @@ alt="Logo revízora">
 
 <div class="reviewer-info">
 
-<div><b>Revízor:</b> ${esc(settings.name)}</div>
+<div><b>Revízor / Inspector:</b> ${esc(settings.name)}</div>
 
-<div><b>Adresa:</b> ${esc(settings.address)}</div>
+<div><b>Adresa / Address:</b> ${esc(settings.address)}</div>
 
-<div><b>IČO:</b> ${esc(settings.ico)}</div>
+<div><b>IČO / Company ID:</b> ${esc(settings.ico)}</div>
 
-<div><b>Osvedčenie:</b> ${esc(settings.cert)}</div>
+<div><b>Osvedčenie / Certificate:</b> ${esc(settings.cert)}</div>
 
-<div><b>Platnosť osvedčenia do:</b> ${esc(settings.valid)}</div>
+<div><b>Platnosť osvedčenia do / Certificate valid until:</b> ${esc(settings.valid)}</div>
 
-<div><b>E-mail:</b> ${email}</div>
+<div><b>E-mail / Email:</b> ${email}</div>
 
 </div>
 </div>
@@ -976,7 +969,6 @@ Protokol bol vytvorený v systéme OOPP – Revízie.
 return html;
 }
 
-
 function pdfFileName(){
 const emp=employees.find(e=>String(e.id)===String(active?.employee_id));
 const safe=(emp?.name||"pracovnik")
@@ -993,11 +985,11 @@ const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
 holder.style.position="absolute";
-holder.style.left="0";
+holder.style.left="-10000px";
 holder.style.top="0";
 holder.style.width="277mm";
 holder.style.background="#ffffff";
-holder.style.zIndex="-1";
+holder.style.zIndex="1";
 holder.style.opacity="1";
 holder.style.pointerEvents="none";
 
@@ -1040,7 +1032,7 @@ orientation:"landscape"
 },
 pagebreak:{
 mode:["css","legacy"],
-avoid:["tr",".pdf-header",".signatures"]
+avoid:["tr",".signatures"]
 }
 };
 
