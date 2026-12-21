@@ -1009,12 +1009,12 @@ if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj inter
 const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
-holder.style.position="absolute";
-holder.style.left="-10000px";
+holder.style.position="fixed";
+holder.style.left="0";
 holder.style.top="0";
 holder.style.width="277mm";
 holder.style.background="#ffffff";
-holder.style.zIndex="1";
+holder.style.zIndex="-1";
 holder.style.opacity="1";
 holder.style.pointerEvents="none";
 
@@ -1056,8 +1056,8 @@ format:"a4",
 orientation:"landscape"
 },
 pagebreak:{
-mode:["css","legacy"],
-avoid:["tr",".signatures"]
+mode:["css"],
+avoid:[".pdf-header",".protocol-info","tr",".signatures"]
 }
 };
 
