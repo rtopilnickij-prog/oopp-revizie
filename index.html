@@ -893,8 +893,8 @@ width:auto;
 min-width:0;
 }
 .pdf-document tr{
-break-inside:auto;
-page-break-inside:auto;
+break-inside:avoid !important;
+page-break-inside:avoid !important;
 }
 .pdf-document th{
 background:#17334d;
@@ -1095,7 +1095,7 @@ ${esc(active.location||"")}
 <div class="signature-block">
 <div class="signature-caption">Podpis revízora <span class="en-label">Inspector's signature</span></div>
 <img class="signature-image"
-src="${signatureData||signatureUrl}"
+src="${signatureData}"
 alt="Podpis revízora">
 </div>
 <div class="signature-block">
@@ -1123,6 +1123,9 @@ return `Protokol_revizie_${safe}_${active?.inspection_date||""}.pdf`;
 async function makePdfBlob(){
 if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj internetové pripojenie.");
 
+if(!signatureData){
+throw Error("Podpis tejto revízie nie je synchronizovaný. Otvor revíziu na notebooku, ulož podpis do databázy a potom obnov ju v telefóne.");
+}
 const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
