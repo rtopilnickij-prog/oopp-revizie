@@ -369,7 +369,7 @@ const list=f==="all"?inspections:inspections.filter(i=>String(i.employee_id)===S
 
 $("inspectionList").innerHTML="<table><tr><th>Dátum</th><th>Pracovník</th><th></th></tr>"+
 list.map(i=>`<tr>
-<td>${esc(i.inspection_date)}</td>
+<td>${esc(displayDate(i.inspection_date))}</td>
 <td>${esc(i.employees?.name)}</td>
 <td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td>
 </tr>`).join("")+"</table>";
@@ -1207,24 +1207,43 @@ holder.remove();
 }
 
 $("viewPdf").onclick=async()=>{
+let previewWindow=null;
 try{
+previewWindow=window.open("about:blank","_blank");
 const blob=await makePdfBlob();
 const url=URL.createObjectURL(blob);
-window.open(url,"_blank");
-setTimeout(()=>URL.revokeObjectURL(url),60000);
-}catch(e){say(e.message,true)}
+if(previewWindow){
+previewWindow.location.href=url;
+}else{
+window.location.href=url;
+}
+}catch(e){
+if(previewWindow)previewWindow.close();
+say(e.message,true);
+}
 };
 
 $("downloadPdf").onclick=async()=>{
 try{
 const blob=await makePdfBlob();
+const file=new File([blob],pdfFileName(),{type:"application/pdf"});
+if(navigator.canShare&&navigator.canShare({files:[file]})){
+await navigator.share({files:[file],title:"Protokol revízie OOPP",text:"Protokol revízie OOPP"});
+}else{
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
 a.href=url;
 a.download=pdfFileName();
+a.target="_blank";
+document.body.appendChild(a);
 a.click();
-setTimeout(()=>URL.revokeObjectURL(url),60000);
-}catch(e){say(e.message,true)}
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),120000);
+say("Ak sa PDF otvorilo namiesto stiahnutia, použi Zdieľať a potom Uložiť do súborov.");
+}
+}catch(e){
+if(e.name!=="AbortError")say(e.message,true);
+}
 };
 
 $("sharePdf").onclick=async()=>{
