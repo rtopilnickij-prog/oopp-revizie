@@ -370,15 +370,36 @@ function drawInspections(){
 const f=selectedEmployee();
 const list=f==="all"?inspections:inspections.filter(i=>String(i.employee_id)===String(f));
 
-$("inspectionList").innerHTML="<table><tr><th>Číslo protokolu</th><th>Dátum revízie</th><th>Nasledujúca revízia</th><th>Pracovník</th><th></th></tr>"+
+$("inspectionList").innerHTML="<table><tr><th>Číslo protokolu</th><th>Dátum revízie</th><th>Nasledujúca revízia</th><th>Pracovník</th><th>Akcie</th></tr>"+
 list.map(i=>`<tr>
 <td>${esc(i.protocol_number||"—")}</td>
 <td>${esc(displayDate(i.inspection_date))}</td>
 <td>${esc(displayDate(addMonthsIsoDate(i.inspection_date,12)))}</td>
 <td>${esc(i.employees?.name)}</td>
-<td><button onclick="openInspection('${i.id}')">Otvoriť protokol</button></td>
+<td><div class="actions">
+<button onclick="openInspection('${i.id}')">Otvoriť protokol</button>
+<button class="red" onclick="removeInspection('${i.id}')">Видалити</button>
+</div></td>
 </tr>`).join("")+"</table>";
 }
+
+window.removeInspection=async id=>{
+const inspection=inspections.find(i=>String(i.id)===String(id));
+if(!inspection){say("Ревізію не знайдено.",true);return;}
+const number=inspection.protocol_number||"без номера";
+const employee=inspection.employees?.name||"невідомий працівник";
+if(!confirm(`Видалити ревізію ${number} для працівника ${employee}? Буде видалено сам протокол і всі його рядки з результатами перевірки. Цю дію неможливо скасувати.`))return;
+try{
+await run(db.rpc("delete_oopp_inspection",{p_inspection_id:id}));
+if(active&&String(active.id)===String(id)){
+active=null;
+items=[];
+$("detail").classList.add("hidden");
+}
+await load();
+say("Ревізію та її результати видалено.");
+}catch(e){say("Не вдалося видалити ревізію: "+e.message,true)}
+};
 
 $("employeeFilter").addEventListener("change",()=>{
 drawGear();
