@@ -754,7 +754,7 @@ return `<tr>
 <td>${esc(it.equipment?.model||"")}</td>
 <td>${esc(it.equipment?.standard||"")}</td>
 <td>${esc(it.equipment?.serial_number||"")}</td>
-<td class="${cls}">${esc(result)}</td>
+<td class="${cls}">${esc(result)}<span class="en-label status-en">${result==="VYHOVUJE"?"COMPLIANT":result==="NEVYHOVUJE"?"NON-COMPLIANT":"NOT INSPECTED"}</span></td>
 <td class="note-text">${esc(it.note||"")}</td>
 </tr>`;
 }).join("");
@@ -823,19 +823,15 @@ font-size:10pt;
 margin-top:1mm;
 }
 .protocol-info{
-font-size:8.2pt;
-line-height:1.35;
-margin:0 1mm 4mm;
-display:grid;
-grid-template-columns:1.2fr 1fr 1fr;
-column-gap:5mm;
-row-gap:2mm;
-padding:2mm 1mm;
-border-top:1px solid #e0e6eb;
-border-bottom:1px solid #e0e6eb;
+font-size:8pt;line-height:1.25;margin:0 1mm 3mm;
+display:grid;grid-template-columns:1fr 1.35fr 1fr;
+column-gap:4mm;align-items:start;padding:2mm 1mm;
+border-top:1px solid #e0e6eb;border-bottom:1px solid #e0e6eb;
 }
 .protocol-info > div{min-width:0;overflow-wrap:anywhere}
 .protocol-info b{display:block;color:#17334d;margin-bottom:.5mm}
+.protocol-info .date-pair{display:flex;flex-wrap:wrap;gap:1mm 4mm;align-items:baseline}
+.protocol-info .date-pair span{white-space:nowrap}
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
@@ -879,6 +875,7 @@ word-break:normal;
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
+.pdf-document .status-en{font-size:6.2pt;line-height:1.1;margin-top:.4mm}
 .pdf-document .note-text{color:#b00020;font-weight:600}
 .pdf-document .signatures{
 display:flex;
@@ -949,13 +946,9 @@ PROTOKOL O ODBORNEJ REVÍZII OOPP
 <b>Pracovník <span class="en-label">Employee</span></b>
 ${esc(emp?.name||active.employees?.name||"")}
 </div>
-<div>
-<b>Dátum revízie <span class="en-label">Inspection date</span></b>
-${esc(displayDate(active.inspection_date))}
-<div style="margin-top:2mm">
-<b>Dátum nasledujúcej revízie <span class="en-label">Next inspection date</span></b>
-${esc(displayDate(addMonthsIsoDate(active.inspection_date,12)))}
-</div>
+<div class="date-pair">
+<span><b>Dátum revízie <span class="en-label">Inspection date</span></b>${esc(displayDate(active.inspection_date))}</span>
+<span><b>Nasledujúca revízia <span class="en-label">Next inspection</span></b>${esc(displayDate(addMonthsIsoDate(active.inspection_date,12)))}</span>
 </div>
 <div>
 <b>Miesto revízie <span class="en-label">Inspection location</span></b>
