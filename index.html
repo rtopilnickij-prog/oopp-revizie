@@ -465,10 +465,13 @@ try{
 if(!employees.length)throw Error("Najprv pridaj pracovníka.");
 const date=$("year").value.trim();
 
+const manufacturer=$("maker").value.trim();
+const model=$("model").value.trim();
+if(!manufacturer||!model)throw Error("Zadaj výrobcu aj typ / model výrobku.");
 let payload={
 employee_id:$("gearEmployee").value,
-manufacturer:$("maker").value.trim(),
-model:$("model").value.trim(),
+manufacturer,
+model,
 standard:$("standard").value.trim(),
 serial_number:$("serial").value.trim()
 };
@@ -538,6 +541,8 @@ if(!employees.length)throw Error("Najprv pridaj pracovníka.");
 let d=$("inspDate").value;
 if(!d)throw Error("Vyber dátum revízie.");
 let emp=$("inspEmployee").value;
+const employeeGear=gear.filter(g=>String(g.employee_id)===String(emp));
+if(!employeeGear.length)throw Error("U tohto pracovníka nie je evidované žiadne výstrojné vybavenie.");
 let protocolNumber=await nextProtocolNumber(d);
 
 let i=await run(db.from("inspections").insert({
@@ -547,7 +552,7 @@ location:$("inspLocation").value.trim(),
 protocol_number:protocolNumber
 }).select().single());
 
-let rows=gear.filter(g=>g.employee_id===emp).map(g=>({
+let rows=employeeGear.map(g=>({
 inspection_id:i.id,
 equipment_id:g.id,
 result:"NEOVERENÉ",
@@ -777,6 +782,8 @@ const email="rtopilnytskyi@gmail.com";
 const logoUrl=new URL("logo.png",window.location.href).href;
 const signatureUrl=new URL("podpis.png",window.location.href).href;
 
+const notAssessedCount=items.filter(it=>(it.result||"NEOVERENÉ")==="NEOVERENÉ").length;
+const nonCompliantCount=items.filter(it=>it.result==="NEVYHOVUJE").length;
 const rows=items.map(it=>{
 const result=it.result||"NEOVERENÉ";
 const cls=result==="VYHOVUJE"?"good":
@@ -1042,6 +1049,7 @@ alt="Logo revízora">
 <div class="reviewer-info">
 <div><b>Revízor / Inspector:</b> ${esc(settings.name)}</div>
 <div><b>Adresa / Address:</b> ${esc(settings.address)}</div>
+<div><b>IČO / Company ID:</b> ${esc(settings.ico)}</div>
 <div><b>Osvedčenie / Certificate:</b> ${esc(settings.cert)}</div>
 <div><b>Platnosť osvedčenia do / Certificate valid until:</b> ${esc(settings.valid)}</div>
 <div><b>E-mail / Email:</b> ${email}</div>
@@ -1077,6 +1085,9 @@ ${esc(active.location||"")}
 <b>Výstroj uvedená v zozname so záverom „VYHOVUJE“ je v deň revízie BEZ ZJAVNÝCH ZÁVAD a je možné ju ďalej používať v súlade s návodom na použitie.</b>
 <span class="en-label">Equipment listed with the conclusion “COMPLIANT” has NO VISIBLE DEFECTS on the inspection date and may continue to be used in accordance with the instructions for use.</span>
 </div>
+
+${notAssessedCount?'<div style="margin:2mm 0;padding:2mm 2.5mm;border:1px solid #b7791f;background:#fff8e8;color:#7a4b00;font-size:7pt;font-weight:bold;">NEÚPLNÁ REVÍZIA – '+notAssessedCount+' položiek nebolo posúdených. Tento protokol vyžaduje doplnenie výsledkov pred uzavretím. <span style="display:block;font-weight:normal;font-style:italic;margin-top:.5mm;">INCOMPLETE INSPECTION – '+notAssessedCount+' items have not been assessed. Complete the results before closing this protocol.</span></div>':''}
+${nonCompliantCount?'<div style="margin:2mm 0;padding:2mm 2.5mm;border:1px solid #a11d1d;background:#fff0f0;color:#8b1e1e;font-size:7pt;font-weight:bold;">NEVYHOVUJÚCE POLOŽKY: '+nonCompliantCount+'. Tieto výrobky sa nesmú používať, kým sa nevyriešia zistené nedostatky podľa pokynov výrobcu a príslušných postupov.</div>':''}
 
 <div class="table-frame">
 <table>
