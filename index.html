@@ -1244,8 +1244,9 @@ headerHeight=Math.max(1,Math.round(hr.height*1.6));
 }
 let y=0;
 let pageIndex=0;
+let lastRenderedHeight=0;
 while(y<canvas.height){
-const repeatedHeader=pageIndex>0&&headerHeight>0&&y>=headerTop+headerHeight;
+const repeatedHeader=pageIndex>0&&headerHeight>0;
 const headerExtra=repeatedHeader?headerHeight:0;
 const available=pageSliceHeight-headerExtra;
 let target=Math.min(available,canvas.height-y);
@@ -1265,18 +1266,23 @@ ctx.drawImage(canvas,0,y,canvas.width,sliceHeight,0,headerExtra,canvas.width,sli
 if(pageIndex>0)pdf.addPage("a4","portrait");
 const image=slice.toDataURL("image/jpeg",0.96);
 const renderedHeight=slice.height/pxPerMm;
+lastRenderedHeight=renderedHeight;
 pdf.addImage(image,"JPEG",margin,margin,printableWidth,renderedHeight,undefined,"FAST");
 y+=sliceHeight;
 pageIndex++;
 }
 canvas.width=1;canvas.height=1;
 
-// Add the signature block as real PDF text/image on the final page.
-pdf.addPage("a4","portrait");
+// Place the signature directly after the table when it fits; only create
+// another page when the last table page genuinely has insufficient room.
 const pw=pdf.internal.pageSize.getWidth();
 const ph=pdf.internal.pageSize.getHeight();
 const left=18,right=pw-18,mid=pw/2+8;
-const top=ph-112;
+let top=margin+lastRenderedHeight+14;
+if(top+48>ph-margin){
+pdf.addPage("a4","portrait");
+top=ph-112;
+}
 pdf.setDrawColor(213,222,230);
 pdf.setLineWidth(0.35);
 pdf.line(left,top-12,right,top-12);
