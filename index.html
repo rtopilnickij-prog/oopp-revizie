@@ -789,8 +789,8 @@ html.innerHTML=`
 font-family:Arial,sans-serif;
 color:#172532;
 background:#fff;
-width:184mm;
-max-width:184mm;
+width:178mm;
+max-width:178mm;
 padding:0;
 margin:0;
 font-size:7.2pt;
@@ -894,18 +894,21 @@ vertical-align:middle;
 overflow-wrap:anywhere;
 word-break:normal;
 }
-.pdf-document th:nth-child(1){width:12%}
-.pdf-document th:nth-child(2){width:15%}
-.pdf-document th:nth-child(3){width:15%}
-.pdf-document th:nth-child(4){width:17%}
-.pdf-document th:nth-child(5){width:13%}
-.pdf-document th:nth-child(6){width:14%}
-.pdf-document th:nth-child(7){width:14%}
+.pdf-document th:nth-child(1){width:11%}
+.pdf-document th:nth-child(2){width:13%}
+.pdf-document th:nth-child(3){width:13%}
+.pdf-document th:nth-child(4){width:15%}
+.pdf-document th:nth-child(5){width:12%}
+.pdf-document th:nth-child(6){width:12%}
+.pdf-document th:nth-child(7){width:24%}
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
 .pdf-document .status-en{color:inherit;font-size:6.2pt;line-height:1.1;margin-top:.4mm;font-style:italic}
-.pdf-document .note-text{color:#b00020;font-weight:600}
+.pdf-document .note-text{
+color:#b00020;font-weight:600;
+white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+}
 .pdf-document .signatures{
 display:flex;
 justify-content:space-between;
@@ -1047,7 +1050,7 @@ const holder=document.createElement("div");
 holder.style.position="absolute";
 holder.style.left="0";
 holder.style.top="0";
-holder.style.width="190mm";
+holder.style.width="184mm";
 holder.style.background="#ffffff";
 holder.style.zIndex="-1";
 holder.style.opacity="1";
