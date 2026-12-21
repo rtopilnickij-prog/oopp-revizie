@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TOPILNYTSKYI logo">
+<rect width="512" height="512" fill="#fff"/>
+<circle cx="256" cy="256" r="246" fill="none" stroke="#071f2c" stroke-width="15"/>
+<path d="M119 126 Q256 8 391 126" fill="none" stroke="#ff7200" stroke-width="17" stroke-linecap="butt"/>
+<path d="M105 399 Q256 511 407 399" fill="none" stroke="#ff7200" stroke-width="17" stroke-linecap="butt"/>
+<g fill="none" stroke="#071f2c" stroke-width="10" stroke-linejoin="miter">
+<path d="M111 161 H401 L424 199 H88 Z"/>
+<path d="M205 199 L170 384 H342 L307 199 Z"/>
+<path d="M88 199 L111 161 L145 199 M367 199 L401 161 L424 199"/>
+<path d="M111 161 L145 199 L205 161 M205 161 L205 199 L170 161 M307 161 L307 199 L367 161 M367 161 L401 199 L342 161"/>
+<path d="M170 384 L256 331 L342 384 M178 341 L334 284 M184 297 L326 244 M193 244 L319 199 M342 384 L178 297 M334 284 L184 244 M326 244 L193 199"/>
+<path d="M159 384 H353"/>
+</g>
+<text x="256" y="426" text-anchor="middle" font-family="Arial,sans-serif" font-size="33" font-weight="800" letter-spacing="1.5" fill="#071f2c">TOPILNYTSKYI</text>
+<path d="M148 440 H364" stroke="#ff7200" stroke-width="6" stroke-linecap="round"/>
+</svg>
