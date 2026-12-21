@@ -1302,8 +1302,8 @@ const dateText=displayDate(active.inspection_date);
 pdf.setFontSize(9);
 pdf.setFont("helvetica","normal");
 const placeDateLine=[
-locationText ? "Miesto / Place: "+locationText : "",
-dateText ? "Dátum / Date: "+dateText : ""
+locationText,
+dateText
 ].filter(Boolean).join("   |   ");
 if(placeDateLine)pdf.text(placeDateLine,mid,top+15,{maxWidth:right-mid});
 return pdf.output("blob");
