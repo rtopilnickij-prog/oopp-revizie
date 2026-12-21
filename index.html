@@ -1229,31 +1229,42 @@ const printableWidth=pageWidth-margin*2;
 const printableHeight=pageHeight-margin*2;
 const pxPerMm=canvas.width/printableWidth;
 const pageSliceHeight=Math.max(1,Math.floor(printableHeight*pxPerMm));
-// Prefer page boundaries between table rows instead of cutting through a row.
+// Prefer page boundaries between table rows and repeat the table header on continuation pages.
 const elementRect=element.getBoundingClientRect();
 const rowBottoms=[...element.querySelectorAll("tr")].map(row=>{
 const rect=row.getBoundingClientRect();
 return Math.round((rect.bottom-elementRect.top)*1.6);
 }).filter(v=>v>0&&v<canvas.height).sort((a,b)=>a-b);
+const headerRow=element.querySelector(".table-frame thead tr");
+let headerTop=0,headerHeight=0;
+if(headerRow){
+const hr=headerRow.getBoundingClientRect();
+headerTop=Math.max(0,Math.round((hr.top-elementRect.top)*1.6));
+headerHeight=Math.max(1,Math.round(hr.height*1.6));
+}
 let y=0;
 let pageIndex=0;
 while(y<canvas.height){
-let target=Math.min(pageSliceHeight,canvas.height-y);
+const repeatedHeader=pageIndex>0&&headerHeight>0&&y>=headerTop+headerHeight;
+const headerExtra=repeatedHeader?headerHeight:0;
+const available=pageSliceHeight-headerExtra;
+let target=Math.min(available,canvas.height-y);
 if(y+target<canvas.height){
-const candidates=rowBottoms.filter(v=>v>y+pageSliceHeight*0.45&&v<=y+pageSliceHeight);
+const candidates=rowBottoms.filter(v=>v>y+available*0.45&&v<=y+available);
 if(candidates.length)target=candidates[candidates.length-1]-y;
 }
 const sliceHeight=Math.max(1,Math.min(target,canvas.height-y));
 const slice=document.createElement("canvas");
 slice.width=canvas.width;
-slice.height=sliceHeight;
+slice.height=sliceHeight+headerExtra;
 const ctx=slice.getContext("2d");
 ctx.fillStyle="#ffffff";
 ctx.fillRect(0,0,slice.width,slice.height);
-ctx.drawImage(canvas,0,y,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+if(repeatedHeader)ctx.drawImage(canvas,0,headerTop,canvas.width,headerHeight,0,0,canvas.width,headerHeight);
+ctx.drawImage(canvas,0,y,canvas.width,sliceHeight,0,headerExtra,canvas.width,sliceHeight);
 if(pageIndex>0)pdf.addPage("a4","portrait");
 const image=slice.toDataURL("image/jpeg",0.96);
-const renderedHeight=sliceHeight/pxPerMm;
+const renderedHeight=slice.height/pxPerMm;
 pdf.addImage(image,"JPEG",margin,margin,printableWidth,renderedHeight,undefined,"FAST");
 y+=sliceHeight;
 pageIndex++;
