@@ -378,17 +378,17 @@ list.map(i=>`<tr>
 <td>${esc(i.employees?.name)}</td>
 <td><div class="actions">
 <button onclick="openInspection('${i.id}')">Otvoriť protokol</button>
-<button class="red" onclick="removeInspection('${i.id}')">Видалити</button>
+<button class="red" onclick="removeInspection('${i.id}')">Zmazať</button>
 </div></td>
 </tr>`).join("")+"</table>";
 }
 
 window.removeInspection=async id=>{
 const inspection=inspections.find(i=>String(i.id)===String(id));
-if(!inspection){say("Ревізію не знайдено.",true);return;}
+if(!inspection){say("Revízia sa nenašla.",true);return;}
 const number=inspection.protocol_number||"без номера";
-const employee=inspection.employees?.name||"невідомий працівник";
-if(!confirm(`Видалити ревізію ${number} для працівника ${employee}? Буде видалено сам протокол і всі його рядки з результатами перевірки. Цю дію неможливо скасувати.`))return;
+const employee=inspection.employees?.name||"neznámy pracovník";
+if(!confirm(`Naozaj chceš zmazať revíziu ${number} pre pracovníka ${employee}? Odstráni sa protokol aj všetky jeho výsledky kontroly. Túto akciu nie je možné vrátiť späť.`))return;
 try{
 await run(db.rpc("delete_oopp_inspection",{p_inspection_id:id}));
 if(active&&String(active.id)===String(id)){
@@ -397,8 +397,8 @@ items=[];
 $("detail").classList.add("hidden");
 }
 await load();
-say("Ревізію та її результати видалено.");
-}catch(e){say("Не вдалося видалити ревізію: "+e.message,true)}
+say("Revízia a jej výsledky boli vymazané.");
+}catch(e){say("Revíziu sa nepodarilo vymazať: "+e.message,true)}
 };
 
 $("employeeFilter").addEventListener("change",()=>{
