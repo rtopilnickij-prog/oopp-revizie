@@ -1300,17 +1300,12 @@ pdf.setFontSize(10);
 const locationText=String(active.location||"").trim();
 const dateText=displayDate(active.inspection_date);
 pdf.setFontSize(9);
-if(locationText){
 pdf.setFont("helvetica","normal");
-pdf.text("Miesto / Place: ",mid,top+13);
-const labelWidth=pdf.getTextWidth("Miesto / Place: ");
-pdf.setFont("helvetica","bold");
-pdf.text(locationText,mid+labelWidth,top+13,{maxWidth:right-mid-labelWidth});
-}
-if(dateText){
-pdf.setFont("helvetica","normal");
-pdf.text("Dátum / Date: "+dateText,mid,top+25,{maxWidth:right-mid});
-}
+const placeDateLine=[
+locationText ? "Miesto / Place: "+locationText : "",
+dateText ? "Dátum / Date: "+dateText : ""
+].filter(Boolean).join("   |   ");
+if(placeDateLine)pdf.text(placeDateLine,mid,top+15,{maxWidth:right-mid});
 return pdf.output("blob");
 
 }finally{
