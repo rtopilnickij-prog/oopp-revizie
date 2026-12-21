@@ -1290,7 +1290,6 @@ pdf.setTextColor(23,51,77);
 pdf.setFont("helvetica","bold");
 pdf.setFontSize(11);
 pdf.text("Podpis revízora / Inspector signature",left,top);
-pdf.text("Miesto a dátum / Place and date",mid,top);
 const scale=Math.min(68/signatureImage.width,27/signatureImage.height);
 pdf.addImage(signatureImage.data,"JPEG",left,top+5,
 signatureImage.width*scale,signatureImage.height*scale,undefined,"FAST");
@@ -1303,8 +1302,8 @@ const dateText=displayDate(active.inspection_date);
 pdf.setFontSize(9);
 if(locationText){
 pdf.setFont("helvetica","normal");
-pdf.text("Miesto vykonania / Place of inspection: ",mid,top+13);
-const labelWidth=pdf.getTextWidth("Miesto vykonania / Place of inspection: ");
+pdf.text("Miesto / Place: ",mid,top+13);
+const labelWidth=pdf.getTextWidth("Miesto / Place: ");
 pdf.setFont("helvetica","bold");
 pdf.text(locationText,mid+labelWidth,top+13,{maxWidth:right-mid-labelWidth});
 }
