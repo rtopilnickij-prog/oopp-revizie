@@ -48,6 +48,16 @@ th{background:#f4f7f9}
 .actions button{padding:7px 9px;font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:650px){
+.tablewrap{overflow:visible}
+.tablewrap table{display:block;width:100%;min-width:0;font-size:14px}
+.tablewrap table thead,.tablewrap table>tbody>tr:first-child:has(th){display:none}
+.tablewrap table tr{display:block;background:#fff;border:1px solid #dce4ea;border-radius:10px;margin:0 0 10px;padding:6px}
+.tablewrap table td{display:grid;grid-template-columns:minmax(88px,34%) minmax(0,1fr);gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid #edf0f2;overflow-wrap:anywhere}
+.tablewrap table td:last-child{border-bottom:0}
+.tablewrap table td::before{content:attr(data-label);font-size:12px;font-weight:700;color:#526170}
+.tablewrap table td .actions{gap:6px}
+.tablewrap table td .actions button{flex:1;min-width:0;padding:9px 7px;font-size:12px}
+.tablewrap table td input,.tablewrap table td select{min-width:0;width:100%;font-size:14px;padding:9px 6px}
 #app{grid-template-columns:112px minmax(0,1fr);gap:8px}
 #app>.tabs{gap:6px}
 .tabs button{padding:10px 8px;font-size:13px;overflow-wrap:anywhere}
@@ -343,8 +353,8 @@ $("employeeFilter").value=oldFilter;
 function drawEmployees(){
 $("employeesList").innerHTML="<table><tr><th>Pracovník</th><th>Firma / poznámka</th><th>Akcie</th></tr>"+
 employees.map(e=>`<tr>
-<td>${esc(e.name)}</td>
-<td>${esc(e.company)}</td>
+<td data-label="Pracovník">${esc(e.name)}</td>
+<td data-label="Firma / poznámka">${esc(e.company)}</td>
 <td><div class="actions">
 <button class="secondary" onclick="editEmployee('${e.id}')">Upraviť</button>
 <button class="red" onclick="removeEmployee('${e.id}')">Zmazať</button>
@@ -358,12 +368,12 @@ const list=f==="all"?gear:gear.filter(g=>String(g.employee_id)===String(f));
 
 $("gearList").innerHTML="<table><tr><th>Pracovník</th><th>Výrobca</th><th>Typ</th><th>Norma</th><th>Sériové číslo</th><th>Dátum výroby</th><th>Akcie</th></tr>"+
 list.map(g=>`<tr>
-<td>${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td>
-<td>${esc(g.manufacturer)}</td>
-<td>${esc(g.model)}</td>
-<td>${esc(g.standard)}</td>
-<td>${esc(g.serial_number)}</td>
-<td>${formatManufactureDate(g)}</td>
+<td data-label="Pracovník">${esc(employees.find(e=>e.id===g.employee_id)?.name)}</td>
+<td data-label="Výrobca">${esc(g.manufacturer)}</td>
+<td data-label="Typ">${esc(g.model)}</td>
+<td data-label="Norma">${esc(g.standard)}</td>
+<td data-label="Sériové číslo">${esc(g.serial_number)}</td>
+<td data-label="Dátum výroby">${formatManufactureDate(g)}</td>
 <td><div class="actions">
 <button class="secondary" onclick="editGear('${g.id}')">Upraviť</button>
 <button class="red" onclick="removeGear('${g.id}')">Zmazať</button>
@@ -377,11 +387,11 @@ const list=f==="all"?inspections:inspections.filter(i=>String(i.employee_id)===S
 
 $("inspectionList").innerHTML="<table><tr><th>Číslo protokolu</th><th>Dátum revízie</th><th>Nasledujúca revízia</th><th>Pracovník</th><th>Akcie</th></tr>"+
 list.map(i=>`<tr>
-<td>${esc(i.protocol_number||"—")}</td>
-<td>${esc(displayDate(i.inspection_date))}</td>
-<td>${esc(displayDate(addMonthsIsoDate(i.inspection_date,12)))}</td>
-<td>${esc(i.employees?.name)}</td>
-<td><div class="actions">
+<td data-label="Číslo protokolu">${esc(i.protocol_number||"—")}</td>
+<td data-label="Dátum revízie">${esc(displayDate(i.inspection_date))}</td>
+<td data-label="Nasledujúca revízia">${esc(displayDate(addMonthsIsoDate(i.inspection_date,12)))}</td>
+<td data-label="Pracovník">${esc(i.employees?.name)}</td>
+<td data-label="Akcie"><div class="actions">
 <button onclick="openInspection('${i.id}')">Otvoriť protokol</button>
 <button class="red" onclick="removeInspection('${i.id}')">Zmazať</button>
 </div></td>
@@ -624,15 +634,15 @@ $("detailLocation").value=active.location||"";
 
 $("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
 items.map((it,n)=>`<tr>
-<td>${esc(it.equipment?.standard)}</td>
-<td>${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td>
-<td>${esc(it.equipment?.serial_number)}</td>
-<td><select data-r="${n}">
+<td data-label="Norma">${esc(it.equipment?.standard)}</td>
+<td data-label="Výrobca / typ">${esc(it.equipment?.manufacturer)} / ${esc(it.equipment?.model)}</td>
+<td data-label="Sériové číslo">${esc(it.equipment?.serial_number)}</td>
+<td data-label="Výsledok"><select data-r="${n}">
 <option ${it.result==="NEOVERENÉ"?"selected":""}>NEOVERENÉ</option>
 <option ${it.result==="VYHOVUJE"?"selected":""}>VYHOVUJE</option>
 <option ${it.result==="NEVYHOVUJE"?"selected":""}>NEVYHOVUJE</option>
 </select></td>
-<td><input class="note-input" data-n="${n}" value="${esc(it.note)}" placeholder="Poznámka"></td>
+<td data-label="Poznámka"><input class="note-input" data-n="${n}" value="${esc(it.note)}" placeholder="Poznámka"></td>
 </tr>`).join("")+"</table>";
 
 $("detail").classList.remove("hidden");
