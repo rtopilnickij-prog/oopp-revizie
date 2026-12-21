@@ -284,7 +284,7 @@ async function nextProtocolNumber(isoDate){
 const records=await run(db.from("inspections").select("protocol_number").not("protocol_number","is",null));
 let max=0;
 for(const record of records||[]){
-const match=String(record.protocol_number||"").match(/-(\\d{4})$/);
+const match=String(record.protocol_number||"").match(/-(\d{4})$/);
 if(match)max=Math.max(max,Number(match[1]));
 }
 const next=max+1;
@@ -876,9 +876,9 @@ width:100%;
 max-width:100%;
 box-sizing:border-box;
 table-layout:fixed;
-border-collapse:separate;
+border-collapse:collapse;
 border-spacing:0;
-border:1.5px solid #17334d;
+border:1.2pt solid #17334d;
 font-size:7pt;
 margin:0;
 page-break-inside:auto;
@@ -892,8 +892,8 @@ width:auto;
 min-width:0;
 }
 .pdf-document tr{
-break-inside:avoid;
-page-break-inside:avoid;
+break-inside:auto;
+page-break-inside:auto;
 }
 .pdf-document th{
 background:#17334d;
@@ -901,9 +901,7 @@ color:#fff;
 text-align:center;
 vertical-align:middle;
 padding:1.3mm .9mm;
-border:0;
-border-right:0.6pt solid #cbd5df;
-border-bottom:0.6pt solid #cbd5df;
+border:0.5pt solid #cbd5df;
 font-size:7pt;
 line-height:1.18;
 }
@@ -914,9 +912,7 @@ font-size:6.5pt;
 .pdf-document td{
 box-sizing:border-box;
 padding:1.5mm 1mm;
-border:0;
-border-right:0.6pt solid #cbd5df;
-border-bottom:0.6pt solid #cbd5df;
+border:0.5pt solid #cbd5df;
 vertical-align:middle;
 text-align:center;
 height:auto;
@@ -927,18 +923,18 @@ word-break:break-word;
 }
 .pdf-document th:last-child,
 .pdf-document td:last-child{
-border-right:1.5px solid #17334d !important;
+border-right:1.2pt solid #17334d !important;
 padding-left:1.5mm;
-padding-right:2.5mm;
+padding-right:2mm;
 overflow-wrap:anywhere;
-word-break:break-all;
+word-break:break-word;
 }
 .pdf-document th:first-child,
 .pdf-document td:first-child{
 border-left:0;
 }
 .pdf-document tbody tr:last-child td{
-border-bottom:0;
+border-bottom:1.2pt solid #17334d;
 }
 
 
@@ -962,7 +958,7 @@ min-height:0;
 overflow:visible;
 overflow-wrap:anywhere;
 word-wrap:break-word;
-word-break:break-all;
+word-break:break-word;
 }
 .pdf-document .note-content{
 display:block;
@@ -973,7 +969,7 @@ white-space:normal;
 overflow:visible;
 overflow-wrap:anywhere;
 word-wrap:break-word;
-word-break:break-all;
+word-break:break-word;
 text-align:left !important;
 padding-right:1mm;
 line-height:1.3;
@@ -1071,13 +1067,13 @@ ${esc(active.location||"")}
 <div class="table-frame">
 <table>
 <colgroup>
-<col style="width:9%">
-<col style="width:10%">
-<col style="width:11%">
-<col style="width:13%">
-<col style="width:11%">
 <col style="width:12%">
-<col style="width:34%">
+<col style="width:10%">
+<col style="width:10%">
+<col style="width:15%">
+<col style="width:12%">
+<col style="width:13%">
+<col style="width:28%">
 </colgroup>
 <thead>
 <tr>
@@ -1145,6 +1141,12 @@ element.style.transform="none";
 holder.appendChild(element);
 document.body.appendChild(holder);
 
+// Keep ordinary rows together. Oversized note rows remain splittable.
+const printablePageHeightPx=279*96/25.4;
+element.querySelectorAll("tbody tr").forEach(row=>{
+  if(row.getBoundingClientRect().height<=printablePageHeightPx) row.classList.add("keep-row");
+});
+
 try{
 const logo=element.querySelector(".pdf-logo");
 const signature=element.querySelector(".signature-image");
@@ -1182,8 +1184,8 @@ format:"a4",
 orientation:"portrait"
 },
 pagebreak:{
-mode:["legacy"],
-avoid:["tr",".signatures"]
+mode:["css","legacy"],
+avoid:[".keep-row",".signatures"]
 }
 };
 
