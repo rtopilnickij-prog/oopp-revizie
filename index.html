@@ -855,12 +855,13 @@ border-top:1px solid #e0e6eb;border-bottom:1px solid #e0e6eb;
 .protocol-info .date-pair{display:flex;flex-wrap:wrap;gap:1mm 4mm;align-items:baseline}
 .protocol-info .date-pair span{white-space:nowrap}
 .pdf-document .inspection-declaration{
-font-size:6.8pt;line-height:1.25;margin:1mm 1mm 3mm;padding:2mm 2.5mm;
-text-align:center;overflow-wrap:anywhere;white-space:normal;
+width:100%;max-width:100%;box-sizing:border-box;
+font-size:6.8pt;line-height:1.25;margin:1mm 0 3mm;padding:2mm 2.5mm;
+text-align:left;overflow-wrap:anywhere;word-break:normal;white-space:normal;
 background:#f5f8fa;border-left:2px solid #17334d;
 break-inside:avoid;page-break-inside:avoid;
 }
-.pdf-document .inspection-declaration .en-label{font-size:6.3pt;margin-top:1mm;overflow-wrap:anywhere;white-space:normal}
+.pdf-document .inspection-declaration .en-label{font-size:6.3pt;margin-top:1mm;overflow-wrap:anywhere;word-break:normal;white-space:normal}
 .pdf-document .table-frame{
 display:block;
 width:100%;
@@ -1125,12 +1126,12 @@ if(!window.html2pdf)throw Error("Knižnica PDF sa nenačítala. Skontroluj inter
 const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
-holder.style.position="absolute";
+holder.style.position="fixed";
 holder.style.left="0";
 holder.style.top="0";
 holder.style.width="194mm";
 holder.style.background="#ffffff";
-holder.style.zIndex="-1";
+holder.style.zIndex="2147483647";
 holder.style.opacity="1";
 holder.style.pointerEvents="none";
 holder.style.margin="0";
@@ -1141,12 +1142,7 @@ element.style.transform="none";
 holder.appendChild(element);
 document.body.appendChild(holder);
 
-// Keep ordinary rows together. Oversized note rows remain splittable.
-const printablePageHeightPx=279*96/25.4;
-element.querySelectorAll("tbody tr").forEach(row=>{
-  if(row.getBoundingClientRect().height<=printablePageHeightPx) row.classList.add("keep-row");
-});
-
+// Do not force table rows to the next page: html2pdf otherwise leaves large blank gaps.
 try{
 const logo=element.querySelector(".pdf-logo");
 const signature=element.querySelector(".signature-image");
@@ -1169,10 +1165,12 @@ filename:pdfFileName(),
 image:{type:"jpeg",quality:0.98},
 html2canvas:{
 scale:2,
+width:element.scrollWidth,
+height:element.scrollHeight,
 letterRendering:true,
 useCORS:true,
 backgroundColor:"#ffffff",
-windowWidth:794,
+windowWidth:Math.ceil(194*96/25.4),
 scrollY:0,
 scrollX:0,
 y:0,
@@ -1184,8 +1182,8 @@ format:"a4",
 orientation:"portrait"
 },
 pagebreak:{
-mode:["css","legacy"],
-avoid:[".keep-row",".signatures"]
+mode:["css"],
+avoid:[".signatures"]
 }
 };
 
