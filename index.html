@@ -172,6 +172,10 @@ th,td{padding:5px}
 <label>Dátum revízie</label>
 <input id="inspDate" type="date">
 </div>
+<div>
+<label>Miesto revízie</label>
+<input id="inspLocation" placeholder="Napr. Michalovce">
+</div>
 <button id="createInspection">Vytvoriť revíziu</button>
 </div>
 <div class="tablewrap" id="inspectionList"></div>
@@ -182,10 +186,13 @@ th,td{padding:5px}
 <div>
 <h2 id="detailTitle">Protokol</h2>
 <div class="muted" id="detailMeta"></div>
+<label class="no-print">Miesto revízie
+<input id="detailLocation" placeholder="Miesto vykonania revízie">
+</label>
 </div>
 <div class="actions no-print">
 <button id="saveResults">Uložiť výsledky</button>
-<button id="signProtocol" class="secondary">Podpísať protokol</button>
+<button id="signProtocol" class="secondary">Upraviť podpis</button>
 <button id="viewPdf" class="secondary">Zobraziť PDF</button>
 <button id="downloadPdf" class="secondary">Stiahnuť PDF</button>
 <button id="sharePdf" class="secondary">Zdieľať PDF</button>
@@ -505,7 +512,8 @@ let emp=$("inspEmployee").value;
 
 let i=await run(db.from("inspections").insert({
 employee_id:emp,
-inspection_date:d
+inspection_date:d,
+location:$("inspLocation").value.trim()
 }).select().single());
 
 let rows=gear.filter(g=>g.employee_id===emp).map(g=>({
@@ -542,7 +550,8 @@ if(!signatureData){
 items=await run(db.from("inspection_items").select("*,equipment(*)").eq("inspection_id",id));
 
 $("detailTitle").textContent="Protokol – "+(active?.employees?.name||"");
-$("detailMeta").textContent="Dátum revízie: "+active.inspection_date;
+$("detailMeta").textContent="Dátum revízie: "+displayDate(active.inspection_date);
+$("detailLocation").value=active.location||"";
 
 $("detailRows").innerHTML="<table><tr><th>Norma</th><th>Výrobca / typ</th><th>Sériové číslo</th><th>Výsledok</th><th>Poznámka</th></tr>"+
 items.map((it,n)=>`<tr>
@@ -570,7 +579,11 @@ result:document.querySelector(`[data-r="${n}"]`).value,
 note:document.querySelector(`[data-n="${n}"]`).value
 }).eq("id",items[n].id));
 }
-say("Výsledky uložené.");
+await run(db.from("inspections").update({
+location:$("detailLocation").value.trim()
+}).eq("id",active.id));
+active.location=$("detailLocation").value.trim();
+say("Výsledky a miesto revízie boli uložené.");
 }catch(e){say(e.message,true)}
 };
 
@@ -718,6 +731,7 @@ valid:displayDate($("sValid").value)
 
 const email="rtopilnytskyi@gmail.com";
 const logoUrl=new URL("logo.png",window.location.href).href;
+const signatureUrl=new URL("podpis.png",window.location.href).href;
 
 const rows=items.map(it=>{
 const result=it.result||"NEOVERENÉ";
@@ -744,7 +758,8 @@ font-family:Arial,sans-serif;
 color:#172532;
 background:white;
 width:277mm;
-padding:0;
+min-height:180mm;
+padding:0 1mm;
 margin:0;
 font-size:8.5pt;
 line-height:1.25;
@@ -755,25 +770,26 @@ box-sizing:border-box;
 .pdf-header{
 display:flex;
 align-items:center;
-gap:8mm;
+gap:7mm;
 width:100%;
-margin:0 0 4mm;
-padding:0 3mm;
+margin:0 0 5mm;
+padding:0 2mm 3mm;
+border-bottom:1px solid #d5dee6;
 break-inside:avoid;
 page-break-inside:avoid;
 }
 
 .pdf-logo{
-width:36mm;
-height:27mm;
+width:34mm;
+height:25mm;
 object-fit:contain;
 flex-shrink:0;
 }
 
 .reviewer-info{
 flex:1;
-font-size:9pt;
-line-height:1.5;
+font-size:8.5pt;
+line-height:1.45;
 }
 
 .reviewer-info div{
@@ -781,24 +797,30 @@ margin-bottom:0.5mm;
 }
 
 .pdf-document h1{
-font-size:15pt;
+font-size:14pt;
 text-align:center;
 color:#17334d;
-margin:3mm 0 4mm;
+margin:4mm 0 4mm;
+letter-spacing:.2px;
 }
 
 .protocol-info{
 font-size:8.5pt;
 line-height:1.5;
 margin:0 2mm 3mm;
+display:grid;
+grid-template-columns:1fr 1fr;
+column-gap:8mm;
+row-gap:1mm;
 }
 
 .pdf-document table{
 width:100%;
 border-collapse:collapse;
 table-layout:fixed;
-font-size:7.5pt;
+font-size:7.2pt;
 margin:0;
+page-break-inside:auto;
 }
 
 .pdf-document thead{
@@ -814,12 +836,12 @@ page-break-inside:avoid;
 background:#17334d;
 color:white;
 text-align:left;
-padding:1.6mm 1.3mm;
+padding:1.8mm 1.5mm;
 border:1px solid #cbd5df;
 }
 
 .pdf-document td{
-padding:1.4mm 1.3mm;
+padding:1.5mm 1.5mm;
 border:1px solid #cbd5df;
 vertical-align:middle;
 overflow-wrap:anywhere;
@@ -841,7 +863,9 @@ display:flex;
 justify-content:space-between;
 align-items:flex-end;
 gap:12mm;
-margin-top:8mm;
+margin-top:7mm;
+padding-top:3mm;
+border-top:1px solid #d5dee6;
 font-size:8.5pt;
 break-inside:avoid;
 page-break-inside:avoid;
@@ -849,13 +873,13 @@ page-break-inside:avoid;
 .pdf-document .signature-image{
 display:block;
 width:48mm;
-height:22mm;
+height:20mm;
 object-fit:contain;
 object-position:left bottom;
 }
 .pdf-document .signature-line{
 width:48mm;
-height:22mm;
+height:20mm;
 border-bottom:1px solid #172532;
 }
 
@@ -902,6 +926,10 @@ ${esc(emp?.name||active.employees?.name||"")}
 <b>Dátum revízie:</b>
 ${esc(displayDate(active.inspection_date))}
 </div>
+<div>
+<b>Miesto revízie:</b>
+${esc(active.location||"")}
+</div>
 
 </div>
 
@@ -927,13 +955,15 @@ ${rows}
 <div class="signatures">
 <div>
 <div>Podpis revízora:</div>
-${signatureData
-? `<img class="signature-image" src="${signatureData}" alt="Podpis revízora">`
-: `<div class="signature-line"></div>`}
+<img class="signature-image"
+src="${signatureData||signatureUrl}"
+alt="Podpis revízora">
 </div>
 <div>
 <div>Miesto a dátum:</div>
-<div class="signature-line"></div>
+<div style="padding-top:7mm;border-bottom:1px solid #172532;min-width:48mm">
+${esc(active.location||"")}${active.location?", ":""}${esc(displayDate(active.inspection_date))}
+</div>
 </div>
 </div>
 
@@ -968,6 +998,7 @@ holder.style.top="0";
 holder.style.width="277mm";
 holder.style.background="#ffffff";
 holder.style.zIndex="-1";
+holder.style.opacity="1";
 holder.style.pointerEvents="none";
 
 holder.appendChild(element);
@@ -975,24 +1006,27 @@ document.body.appendChild(holder);
 
 try{
 const logo=element.querySelector(".pdf-logo");
+const signature=element.querySelector(".signature-image");
 
-if(logo&&!logo.complete){
+for(const image of [logo,signature]){
+if(image&&!image.complete){
 await new Promise(resolve=>{
-logo.onload=resolve;
-logo.onerror=resolve;
+image.onload=resolve;
+image.onerror=resolve;
 });
 }
-
-if(logo&&logo.complete&&logo.naturalWidth===0){
-throw Error("Logo sa nenačítalo. Skontroluj, či logo.png je v rovnakej zložke ako index.html.");
+if(image&&image.complete&&image.naturalWidth===0){
+throw Error("Obrázok sa nenačítal. Skontroluj, či logo.png a podpis.png sú v koreňovom priečinku GitHub repozitára.");
+}
 }
 
 const options={
-margin:[7,10,9,10],
+margin:[8,10,10,10],
 filename:pdfFileName(),
 image:{type:"jpeg",quality:0.98},
 html2canvas:{
 scale:2,
+letterRendering:true,
 useCORS:true,
 backgroundColor:"#ffffff",
 windowWidth:1200,
@@ -1005,8 +1039,8 @@ format:"a4",
 orientation:"landscape"
 },
 pagebreak:{
-mode:["legacy"],
-avoid:["tr",".signatures"]
+mode:["css","legacy"],
+avoid:["tr",".pdf-header",".signatures"]
 }
 };
 
