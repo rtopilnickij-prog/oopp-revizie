@@ -1087,7 +1087,9 @@ useCORS:true,
 backgroundColor:"#ffffff",
 windowWidth:794,
 scrollY:0,
-y:0
+scrollX:0,
+y:0,
+x:0
 },
 jsPDF:{
 unit:"mm",
@@ -1095,8 +1097,8 @@ format:"a4",
 orientation:"portrait"
 },
 pagebreak:{
-mode:["css"],
-avoid:[".pdf-header",".protocol-info","tr",".signatures"]
+mode:["legacy"],
+avoid:["tr",".signatures"]
 }
 };
 
