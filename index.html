@@ -876,9 +876,9 @@ width:100%;
 max-width:100%;
 box-sizing:border-box;
 table-layout:fixed;
-border-collapse:separate;
+border-collapse:collapse;
 border-spacing:0;
-border:1.5px solid #17334d;
+border:0;
 font-size:7pt;
 margin:0;
 page-break-inside:auto;
@@ -888,8 +888,14 @@ page-break-inside:auto;
 .pdf-document thead{display:table-header-group}
 .pdf-document th,
 .pdf-document td{
-width:auto;
+box-sizing:border-box;
 min-width:0;
+width:auto;
+white-space:normal;
+overflow:visible;
+overflow-wrap:anywhere;
+word-wrap:break-word;
+word-break:break-all;
 }
 .pdf-document tr{
 break-inside:avoid;
@@ -901,9 +907,10 @@ color:#fff;
 text-align:center;
 vertical-align:middle;
 padding:1.3mm .9mm;
-border:0;
-border-right:0.6pt solid #cbd5df;
+border-top:1.2px solid #17334d;
 border-bottom:0.6pt solid #cbd5df;
+border-left:0.6pt solid #cbd5df;
+border-right:0.6pt solid #cbd5df;
 font-size:7pt;
 line-height:1.18;
 }
@@ -912,41 +919,36 @@ color:#e1eaf1;
 font-size:6.5pt;
 }
 .pdf-document td{
-box-sizing:border-box;
 padding:1.5mm 1mm;
-border:0;
-border-right:0.6pt solid #cbd5df;
+border-top:0;
 border-bottom:0.6pt solid #cbd5df;
+border-left:0.6pt solid #cbd5df;
+border-right:0.6pt solid #cbd5df;
 vertical-align:middle;
 text-align:center;
 height:auto;
-white-space:normal;
-overflow-wrap:anywhere;
-word-wrap:break-word;
-word-break:break-word;
-}
-.pdf-document th:last-child,
-.pdf-document td:last-child{
-border-right:1.5px solid #17334d !important;
-padding-left:1.5mm;
-padding-right:2.5mm;
-overflow-wrap:anywhere;
-word-break:break-all;
+line-height:1.2;
 }
 .pdf-document th:first-child,
 .pdf-document td:first-child{
-border-left:0;
+border-left:1.2px solid #17334d !important;
+}
+.pdf-document th:last-child,
+.pdf-document td:last-child{
+border-right:1.2px solid #17334d !important;
+padding-left:1.5mm;
+padding-right:2mm;
 }
 .pdf-document tbody tr:last-child td{
-border-bottom:0;
+border-bottom:1.2px solid #17334d !important;
 }
-
-
-
-
-
-
-
+.pdf-document th:nth-child(1){width:9%}
+.pdf-document th:nth-child(2){width:10%}
+.pdf-document th:nth-child(3){width:11%}
+.pdf-document th:nth-child(4){width:13%}
+.pdf-document th:nth-child(5){width:11%}
+.pdf-document th:nth-child(6){width:12%}
+.pdf-document th:nth-child(7){width:34%}
 .pdf-document .good{color:#14652b;font-weight:bold}
 .pdf-document .bad{color:#a11d1d;font-weight:bold}
 .pdf-document .pending{color:#34495e;font-weight:bold}
