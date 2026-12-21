@@ -1169,7 +1169,7 @@ img.src=signatureData;
 const element=buildInspectionHtml();
 const holder=document.createElement("div");
 
-holder.style.position="fixed";
+holder.style.position="absolute";
 holder.style.left="0";
 holder.style.top="0";
 holder.style.width="194mm";
@@ -1209,46 +1209,50 @@ throw Error("Obrázok "+(image===signature?"podpis.png":"logo.png")+" nemá plat
 }
 }
 
-const options={
-margin:[8,8,10,8],
-filename:pdfFileName(),
-image:{type:"jpeg",quality:0.98},
-html2canvas:{
-scale:2,
-width:element.scrollWidth,
-height:element.scrollHeight,
-letterRendering:true,
+const canvas=await html2canvas(element,{
+scale:1.6,
 useCORS:true,
 backgroundColor:"#ffffff",
+logging:false,
 windowWidth:Math.ceil(194*96/25.4),
 scrollY:0,
-scrollX:0,
-y:0,
-x:0
-},
-jsPDF:{
-unit:"mm",
-format:"a4",
-orientation:"portrait"
-},
-pagebreak:{
-mode:["css"],
-avoid:["tr",".inspection-declaration"]
+scrollX:0
+});
+if(!canvas.width||!canvas.height)throw Error("PDF render returned an empty page.");
+const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+const pageWidth=pdf.internal.pageSize.getWidth();
+const pageHeight=pdf.internal.pageSize.getHeight();
+const margin=8;
+const printableWidth=pageWidth-margin*2;
+const printableHeight=pageHeight-margin*2;
+const pxPerMm=canvas.width/printableWidth;
+const pageSliceHeight=Math.max(1,Math.floor(printableHeight*pxPerMm));
+let y=0;
+let pageIndex=0;
+while(y<canvas.height){
+const sliceHeight=Math.min(pageSliceHeight,canvas.height-y);
+const slice=document.createElement("canvas");
+slice.width=canvas.width;
+slice.height=sliceHeight;
+const ctx=slice.getContext("2d");
+ctx.fillStyle="#ffffff";
+ctx.fillRect(0,0,slice.width,slice.height);
+ctx.drawImage(canvas,0,y,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+if(pageIndex>0)pdf.addPage("a4","portrait");
+const image=slice.toDataURL("image/jpeg",0.96);
+const renderedHeight=sliceHeight/pxPerMm;
+pdf.addImage(image,"JPEG",margin,margin,printableWidth,renderedHeight,undefined,"FAST");
+y+=sliceHeight;
+pageIndex++;
 }
-};
+canvas.width=1;canvas.height=1;
 
-const worker=html2pdf().set(options).from(element).toPdf();
-const pdf=await worker.get("pdf");
-
-// Add the signature area directly with jsPDF coordinates. It cannot be clipped
-// by html2canvas, regardless of the height of the inspection table.
+// Add the signature block as real PDF text/image on the final page.
 pdf.addPage("a4","portrait");
 const pw=pdf.internal.pageSize.getWidth();
 const ph=pdf.internal.pageSize.getHeight();
-const left=18, right=pw-18;
-// Keep the signature block well inside the printable area on A4.
+const left=18,right=pw-18,mid=pw/2+8;
 const top=ph-112;
-const mid=pw/2+8;
 pdf.setDrawColor(213,222,230);
 pdf.setLineWidth(0.35);
 pdf.line(left,top-12,right,top-12);
@@ -1257,20 +1261,16 @@ pdf.setFont("helvetica","bold");
 pdf.setFontSize(11);
 pdf.text("Podpis revízora / Inspector signature",left,top);
 pdf.text("Miesto a dátum / Place and date",mid,top);
-if(signatureImage.data){
 const scale=Math.min(68/signatureImage.width,27/signatureImage.height);
 pdf.addImage(signatureImage.data,"JPEG",left,top+5,
 signatureImage.width*scale,signatureImage.height*scale,undefined,"FAST");
-}
 const placeDate=[String(active.location||"").trim(),displayDate(active.inspection_date)].filter(Boolean).join(", ");
 pdf.setDrawColor(80,95,108);
 pdf.line(mid,top+34,right,top+34);
 pdf.setTextColor(23,51,77);
 pdf.setFont("helvetica","normal");
 pdf.setFontSize(10);
-if(placeDate){
-pdf.text(placeDate,mid,top+45,{maxWidth:right-mid});
-}
+if(placeDate)pdf.text(placeDate,mid,top+45,{maxWidth:right-mid});
 return pdf.output("blob");
 
 }finally{
