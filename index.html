@@ -1377,24 +1377,18 @@ pdf.setLineWidth(0.35);
 pdf.line(left,top-12,right,top-12);
 pdf.setTextColor(23,51,77);
 pdf.setFont("helvetica","bold");
-pdf.setFontSize(11);
+pdf.setFontSize(9);
 pdf.text("Podpis revízora / Inspector signature",left,top);
 const scale=Math.min(68/signatureImage.width,27/signatureImage.height);
 pdf.addImage(signatureImage.data,"JPEG",left,top+5,
 signatureImage.width*scale,signatureImage.height*scale,undefined,"FAST");
-const placeDate=[String(active.location||"").trim(),displayDate(active.inspection_date)].filter(Boolean).join(", ");
 pdf.setTextColor(23,51,77);
 pdf.setFont("helvetica","normal");
-pdf.setFontSize(10);
+pdf.setFontSize(8);
 const locationText=String(active.location||"").trim();
 const dateText=displayDate(active.inspection_date);
-pdf.setFontSize(9);
-pdf.setFont("helvetica","normal");
-const placeDateLine=[
-locationText,
-dateText
-].filter(Boolean).join("   |   ");
-if(placeDateLine)pdf.text(placeDateLine,mid,top+15,{maxWidth:right-mid});
+if(locationText)pdf.text("Miesto / Place: "+locationText,mid,top+11,{maxWidth:right-mid});
+if(dateText)pdf.text("Dátum / Date: "+dateText,mid,top+17,{maxWidth:right-mid});
 return pdf.output("blob");
 
 }finally{
