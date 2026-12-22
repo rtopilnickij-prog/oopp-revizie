@@ -1,6 +1,6 @@
-# OOPP – Revízie
+# POZ – Revízie
 
-Webová aplikácia na evidenciu pracovníkov, osobných ochranných pracovných prostriedkov (OOPP), revízií a vytváranie PDF protokolov.
+Webová aplikácia na evidenciu pracovníkov, prostriedkov osobného zabezpečenia (POZ), revízií a vytváranie PDF protokolov.
 
 ## Štruktúra
 
@@ -19,7 +19,7 @@ Prihlásenie a dáta spravuje Supabase. V prehliadači sa používa iba publisha
 
 - Každý záznam patrí vlastníkovi účtu cez `owner_id`.
 - RLS politiky obmedzujú čítanie a zápis na prihláseného vlastníka.
-- Čísla protokolov prideľuje databázová funkcia `next_oopp_protocol_number(date)` s transakčným zámkom.
+- Čísla protokolov prideľuje databázová funkcia `next_oopp_protocol_number(date) – zachovaný interný názov databázovej funkcie; prefix protokolu je POZ` s transakčným zámkom.
 - Čísla protokolov sú jedinečné v rámci účtu.
 - Výstroj a revízne položky sa nesmú duplicitne priradiť k jednej revízii.
 - Väzby na pracovníkov, výstroj a revízie používajú ochranu pred kaskádovým vymazaním histórie.
