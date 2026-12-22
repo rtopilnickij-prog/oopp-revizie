@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OOPP – Revízie</title>
+<title>POZ – Revízie</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -111,7 +111,7 @@ th,td{padding:5px}
 <body>
 
 <header>
-<a class="site-brand brand-home" href="./" aria-label="Obnoviť stránku"><img class="site-logo" src="logo.png?v=20261221d" alt="TOPILNYTSKYI"><h1>OOPP – Revízie</h1></a>
+<a class="site-brand brand-home" href="./" aria-label="Obnoviť stránku"><img class="site-logo" src="logo.png?v=20261221d" alt="TOPILNYTSKYI"><h1>POZ – Revízie</h1></a>
 <button id="logout" class="secondary hidden">Odhlásit se</button>
 </header>
 
@@ -322,7 +322,7 @@ return `${day}${month}${year.slice(-2)}`;
 async function nextProtocolNumber(isoDate){
 const {data,error}=await db.rpc("next_oopp_protocol_number",{p_date:isoDate});
 if(error)throw error;
-if(typeof data!=="string"||!/^OOPP-\d{6}-\d{4}$/.test(data)){
+if(typeof data!=="string"||!/^POZ-\d{6}-\d{4}$/.test(data)){
 throw Error("Nepodarilo sa bezpečne prideliť číslo protokolu.");
 }
 return data;
@@ -1154,8 +1154,8 @@ alt="Logo revízora">
 </div>
 
 <h1>
-PROTOKOL O ODBORNEJ REVÍZII OOPP
-<span class="en-label">PROTOCOL OF PROFESSIONAL PPE INSPECTION</span>
+PROTOKOL O ODBORNEJ REVÍZII POZ
+<span class="en-label">PROTOCOL OF PROFESSIONAL PERSONAL SAFETY EQUIPMENT INSPECTION</span>
 </h1>
 
 <div class="protocol-info">
@@ -1443,7 +1443,7 @@ try{
 const blob=await makePdfBlob();
 const file=new File([blob],pdfFileName(),{type:"application/pdf"});
 if(navigator.canShare&&navigator.canShare({files:[file]})){
-await navigator.share({files:[file],title:"Protokol revízie OOPP",text:"Protokol revízie OOPP"});
+await navigator.share({files:[file],title:"Protokol revízie POZ",text:"Protokol revízie POZ"});
 }else{
 const url=URL.createObjectURL(blob);
 const a=document.createElement("a");
@@ -1470,7 +1470,7 @@ if(navigator.canShare&&navigator.canShare({files:[file]})){
 await navigator.share({
 files:[file],
 title:"Protokol revízie",
-text:"Protokol revízie OOPP"
+text:"Protokol revízie POZ"
 });
 }else{
 const url=URL.createObjectURL(blob);
